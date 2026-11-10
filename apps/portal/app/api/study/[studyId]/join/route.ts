@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server"
+import StudyProtocolRepository from '@/lib/study/protocol/repository';
+import { getProjectStatus, joinProject } from "@/lib/backend";
+
+type StudyJoinRequestBody = {
+  email: string,
+  password: string,
+  traits: {[key: string]: any}
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ studyId: string }> }
+) {
+  const { studyId } = await params
+
+  const statusResponse = await getProjectStatus(studyId)
+  if (!statusResponse.ok) {
+    return NextResponse.json({error: 'No such project'}, {status: 404})
+  }
+  const projectStatus = await statusResponse.json()
+  if (!projectStatus.acceptingEnrolment) {
+    return NextResponse.json({error: 'Enrolment is closed for this study'}, {status: 403})
+  }
+
+  const registery = new StudyProtocolRepository()
+  const protocol = await registery.getStudyProtocol(studyId)
+  if (protocol == undefined) {
+    return NextResponse.json({error: 'No such study'}, {status: 400})
+  }
+
+  const { email, password, traits } = (await request.json()) as StudyJoinRequestBody
+
+  const joinResponse = await joinProject(studyId, {
+    email,
+    password,
+    traits: {
+      ...traits,
+      id: studyId,
+      name: protocol.name,
+      version: protocol.enrolment.version,
+    },
+  })
+
+  if (!joinResponse.ok) {
+    const errorData = await joinResponse.json().catch(() => ({ error: 'Failed to join study' }))
+    return NextResponse.json(errorData, { status: joinResponse.status })
+  }
+
+  return NextResponse.json(await joinResponse.json())
+}

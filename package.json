@@ -1,12 +1,23 @@
 {
-  "name": "radar-webportal",
+  "name": "radar-self-enrolment",
   "version": "1.0.4",
   "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "dev:auth": "npm -w @radar/auth run dev",
+    "dev:portal": "npm -w @radar/portal run dev",
+    "build:auth": "npm -w @radar/auth run build",
+    "build:portal": "npm -w @radar/portal run build",
+    "dev:legacy": "next dev",
+    "build:legacy": "next build",
+    "start:legacy": "next start",
+    "lint:legacy": "next lint"
   },
   "dependencies": {
     "@emotion/cache": "^11.13.1",

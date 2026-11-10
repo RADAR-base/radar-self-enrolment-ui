@@ -27,6 +27,18 @@ async function createParticipant(studyId: string): Promise<string> {
   return data.userId
 }
 
+async function deleteParticipant(studyId: string, userId: string): Promise<void> {
+  if (!DELEGATE_API_URL) return
+  try {
+    await fetch(
+      `${DELEGATE_API_URL}/projects/${encodeURIComponent(studyId)}/participants/${encodeURIComponent(userId)}`,
+      { method: 'DELETE' },
+    )
+  } catch (error) {
+    console.error('Failed to clean up participant after registration failure:', error)
+  }
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ studyId: string }> }
@@ -79,5 +91,9 @@ export async function POST(
       ]
     },
   }
-  return await updateRegistrationFlow(flowId, data)
+  const registrationResponse = await updateRegistrationFlow(flowId, data)
+  if (!registrationResponse.ok) {
+    await deleteParticipant(studyId, userId)
+  }
+  return registrationResponse
 }
