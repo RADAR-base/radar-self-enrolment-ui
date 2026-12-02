@@ -135,7 +135,7 @@ function FieldFromRedcap(field: RadarRedcapFieldDefinition): ArmtItem {
         }
       validation = getTextSchema(field)
     }
-  if (field.required_field) {
+  if (field.required_field && field.required_field !== "false") {
     if (field.evaluated_logic) {
       validation = validation?.when('$', 
         ([results], schema) => {
