@@ -11,7 +11,7 @@ export async function makeRestSourceUser(
   endDate?: Date
 ): Promise<string | null> {
   try {
-    if (RSA_BACKEND_URL == undefined) {return null}
+    if (RSA_BACKEND_URL == undefined) { return null }
     const headers = {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${accessToken}`
@@ -21,7 +21,7 @@ export async function makeRestSourceUser(
       projectId: projectId,
       sourceType: sourceType,
       startDate: startDate ?? new Date(2016, 6).toISOString(),
-      endDate: endDate ?? new Date(2025, 0).toISOString()
+      endDate: endDate ?? new Date(2029, 0).toISOString()
     })
     const response = await fetch(`${RSA_BACKEND_URL}/users`, {
       method: "POST",
