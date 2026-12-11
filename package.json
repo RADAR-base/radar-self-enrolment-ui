@@ -13,11 +13,7 @@
     "dev:auth": "npm -w @radar/auth run dev",
     "dev:portal": "npm -w @radar/portal run dev",
     "build:auth": "npm -w @radar/auth run build",
-    "build:portal": "npm -w @radar/portal run build",
-    "dev:legacy": "next dev",
-    "build:legacy": "next build",
-    "start:legacy": "next start",
-    "lint:legacy": "next lint"
+    "build:portal": "npm -w @radar/portal run build"
   },
   "dependencies": {
     "@emotion/cache": "^11.13.1",
