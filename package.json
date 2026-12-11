@@ -13,7 +13,8 @@
     "dev:auth": "npm -w @radar/auth run dev",
     "dev:portal": "npm -w @radar/portal run dev",
     "build:auth": "npm -w @radar/auth run build",
-    "build:portal": "npm -w @radar/portal run build"
+    "build:portal": "npm -w @radar/portal run build",
+    "test": "node --test \"apps/*/lib/**/*.test.ts\""
   },
   "dependencies": {
     "@emotion/cache": "^11.13.1",
