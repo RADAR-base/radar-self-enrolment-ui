@@ -1,3 +1,9 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Monorepo root: standalone output must include the root node_modules.
+const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
 /** @type {import('next').NextConfig} */
 const githubOrg = process.env.GITHUB_ORG || "RADAR-base";
 const githubRepo = process.env.GITHUB_REPO_NAME || "radar-self-enrolment-definitions";
@@ -8,6 +14,7 @@ const nextConfig = {
   assetPrefix: process.env.ASSET_PREFIX || undefined,
   poweredByHeader: false,
   output: "standalone",
+  outputFileTracingRoot: monorepoRoot,
   transpilePackages: ["@radar/shared"],
   env: {
     NEXT_PUBLIC_STUDY_DEFINITION_REPOSITORY: process.env.STUDY_DEFINITION_REPOSITORY || "GITHUB",

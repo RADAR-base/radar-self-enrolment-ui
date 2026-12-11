@@ -1,4 +1,4 @@
-import { FooterProps } from "@radar/shared/ui/footer";
+import { FooterProps } from "@/_ui/components/footer";
 import { IYesNoItem } from "@/lib/armt/definition/field.interfaces"
 import { ThemeOptions } from "@mui/material";
 import { RadarRedcapDefinition } from "../../armt/definition/redcap.types";

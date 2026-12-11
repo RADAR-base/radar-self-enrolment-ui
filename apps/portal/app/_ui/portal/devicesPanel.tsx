@@ -5,11 +5,11 @@ import { ArmtMetadataInbuilt, ConnectDeviceConfirmation } from "@/lib/study/prot
 import { usePathname, useSearchParams } from 'next/navigation'
 import React, { useContext, useEffect, useState } from "react";
 import { RadarDeviceCard } from "@/_ui/components/portal/deviceCard";
-import { RadarCard } from "../components/base/card";
+import { RadarCard } from "@radar/shared/ui/card";
 import { MarkdownContainer } from "../components/base/markdown";
 import { withBasePath } from "@radar/shared/util/links";
 import { useRouter } from "next/navigation";
-import NextButton from "../components/base/nextButton";
+import NextButton from "@radar/shared/ui/nextButton";
 import { DeviceConnectedBanner, GoogleHealthConnectedBanner } from "../components/device_connect/successBanner";
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";
 

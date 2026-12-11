@@ -2,8 +2,8 @@ import React, { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation'
 import { Box, createTheme, CssBaseline, ThemeProvider } from "@mui/material";
 
-import NavBar from "@radar/shared/ui/navbar/navbar";
-import {Footer, FooterItem } from "@radar/shared/ui/footer";
+import NavBar from "@/_ui/components/navbar/navbar";
+import {Footer, FooterItem } from "@/_ui/components/footer";
 
 import { CookieBanner } from '@/_ui/cookies/banner';
 import { cookies } from 'next/headers';
@@ -15,8 +15,8 @@ import { resolveResourceUrl } from "@/lib/util/resources";
 import ProtocolProvider from '@/lib/study/protocol/provider.client';
 import ProtocolRepository, { StudyProtocolRepository } from "@/lib/study/protocol/repository";
 import { StudyProtocol } from '@/lib/study/protocol';
-import ThemeProviderFromObject from '../_ui/components/base/themeProviderFromObject';
-import { SearchParamsCapture } from '../_ui/components/base/searchParamsCapture';
+import ThemeProviderFromObject from '@radar/shared/ui/themeProviderFromObject';
+import { SearchParamsCapture } from '@/_ui/components/base/searchParamsCapture';
 
 const RESERVED_PATHS = new Set(['auth', 'api', 'account', 'connect', 'recovery'])
 

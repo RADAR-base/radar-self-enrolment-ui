@@ -1,6 +1,6 @@
 import React, { ForwardedRef } from "react";
 import { Box, Typography } from "@mui/material";
-import { RadarBlockCard } from "../base/blockCard";
+import { RadarBlockCard } from "@radar/shared/ui/blockCard";
 import { IMarkdownBlock, MarkdownBlock } from "./md";
 import { ITextBlock, TextBlock } from "./text";
 import { HeroBlock, IHeroBlock } from "./hero";

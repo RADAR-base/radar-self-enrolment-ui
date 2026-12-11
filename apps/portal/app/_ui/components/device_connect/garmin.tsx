@@ -2,7 +2,7 @@ import { Button, Container, Link, Typography } from "@mui/material"
 import Grid from '@mui/material/Grid2';
 import React from "react";
 import { withBasePath } from "@radar/shared/util/links";
-import { RadarCard } from "../base/card";
+import { RadarCard } from "@radar/shared/ui/card";
 import Image from 'next/image'
 
 

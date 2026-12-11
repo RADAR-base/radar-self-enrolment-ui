@@ -3,7 +3,7 @@ import { useEffect } from "react"
 import { useSearchParams, useParams } from "next/navigation"
 import dayjs from "dayjs"
 import customParseFormat from "dayjs/plugin/customParseFormat"
-import { RadarRedcapFieldDefinition } from "@/app/_lib/armt/definition/redcap.types"
+import { RadarRedcapFieldDefinition } from "@/lib/armt/definition/redcap.types"
 
 dayjs.extend(customParseFormat)
 

@@ -1,5 +1,5 @@
-import { RadarBlockCardClassKey, RadarBlockCardProps } from "@/app/_ui/components/base/blockCard";
-import { RadarCardClassKey, RadarCardProps } from "@/app/_ui/components/base/card";
+import { RadarBlockCardClassKey, RadarBlockCardProps } from "../ui/blockCard";
+import { RadarCardClassKey, RadarCardProps } from "../ui/card";
 import { Theme } from "@mui/material";
 import { OverridesStyleRules } from "@mui/material/styles/overrides";
 

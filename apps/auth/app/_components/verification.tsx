@@ -6,7 +6,7 @@ import { useContext, useEffect, useState } from 'react';
 import { withBasePath } from '@radar/shared/util/links';
 import { getCsrfToken } from '@radar/shared/auth/util';
 import { useFormik } from 'formik';
-import Yup from 'yup'
+import * as Yup from 'yup'
 import { IOryVerificationFlow } from '@radar/shared/types/ory';
 
 interface EmailSentComponentProps {
@@ -17,7 +17,7 @@ interface EmailSentComponentProps {
 function EmailSentComponent(props: EmailSentComponentProps): React.ReactElement<any> {
   const router = useRouter()
   let errorText: string | undefined = undefined
-  if (props.flow.ui.messages.length > 0) {
+  if (props.flow.ui.messages && props.flow.ui.messages.length > 0) {
     let message = props.flow.ui.messages[0]
     if (message.type == 'error') {
         errorText = message.text

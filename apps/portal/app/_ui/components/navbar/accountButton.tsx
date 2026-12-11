@@ -1,9 +1,9 @@
 "use client"
 import React, { useContext, useEffect } from 'react'
 import { Box, Button, Divider, IconButton, Link, Menu, MenuItem, Typography } from '@mui/material'
-import { withBasePath } from '@/app/_lib/util/links'
-import { ProtocolContext } from '@/app/_lib/study/protocol/provider.client'
-import { ParticipantContext } from '@/app/_lib/auth/provider.client'
+import { withBasePath } from '@radar/shared/util/links'
+import { ProtocolContext } from '@/lib/study/protocol/provider.client'
+import { ParticipantContext } from '@radar/shared/auth/provider.client'
 import { AccountCircleRounded } from '@mui/icons-material'
 import { useRouter } from 'next/navigation'
 

@@ -68,3 +68,15 @@ export interface IOrySettingsFlow {
   ui: IOryUi
   state: string
 }
+
+export interface IOryErrorFlow {
+  error: {
+    code: number
+    id: string
+    message: string
+    reason: string
+    request: string
+    status: string
+  }
+  redirect_browser_to?: string
+}

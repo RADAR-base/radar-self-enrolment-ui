@@ -1,5 +1,5 @@
 "use client"
-import { withBasePath } from '@/app/_lib/util/links';
+import { withBasePath } from '../util/links';
 import Button, { ButtonProps } from '@mui/material/Button';
 import NextLink from 'next/link'
 

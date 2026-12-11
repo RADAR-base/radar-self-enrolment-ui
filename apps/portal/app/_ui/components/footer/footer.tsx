@@ -1,4 +1,4 @@
-import { withBasePath } from "@/app/_lib/util/links";
+import { withBasePath } from "@radar/shared/util/links";
 import { Container, Paper, Stack, Button, Typography, Box, Link, Divider } from "@mui/material";
 import { IBlock, Block } from "../blocks/block";
 

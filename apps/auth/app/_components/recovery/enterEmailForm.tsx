@@ -1,4 +1,4 @@
-import Yup from "yup";
+import * as Yup from "yup";
 import { IOryErrorFlow, IOryRecoveryFlow } from "@radar/shared/types/ory";
 import { Stack, Typography, TextField, Box, Button } from "@mui/material";
 import { useFormik } from "formik";

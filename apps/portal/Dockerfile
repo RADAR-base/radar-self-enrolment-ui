@@ -4,7 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY apps/portal/package.json ./apps/portal/
 COPY packages/shared/package.json ./packages/shared/
-RUN npm ci --workspace=@radar/portal
+RUN npm ci --workspace=@radar/portal \
+  && mkdir -p apps/portal/node_modules packages/shared/node_modules
 
 # Stage 2: Build
 FROM node:22-alpine AS builder

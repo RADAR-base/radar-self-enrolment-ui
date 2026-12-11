@@ -1,6 +1,6 @@
 import { Box, FormControl, Typography } from "@mui/material";
 import { IDescriptiveItem } from "@/lib/armt/definition/field.interfaces";
-import { MarkdownContainer } from "@radar/shared/ui/markdown";
+import { MarkdownContainer } from "@/_ui/components/base/markdown";
 
 interface ArmtDescriptiveFieldProps extends IDescriptiveItem {
   disabled?: boolean,

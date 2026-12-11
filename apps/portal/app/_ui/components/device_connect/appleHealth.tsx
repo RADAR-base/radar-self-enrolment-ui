@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid2';
 import React, { useContext, useEffect, useState } from "react";
 import { withBasePath } from "@radar/shared/util/links";
 import { useRouter} from "next/navigation";
-import { RadarCard } from "../base/card";
+import { RadarCard } from "@radar/shared/ui/card";
 import {QRCodeSVG} from 'qrcode.react'
 import Image from 'next/image'
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";

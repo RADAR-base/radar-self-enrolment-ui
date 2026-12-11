@@ -1,8 +1,15 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Monorepo root: standalone output must include the root node_modules.
+const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
   poweredByHeader: false,
   output: "standalone",
+  outputFileTracingRoot: monorepoRoot,
   transpilePackages: ["@radar/shared"],
   headers: async () => [
     {

@@ -5,13 +5,13 @@ import NextLink from 'next/link'
 
 import { AppBar, Box, Button, Container, Divider, IconButton, Link, Menu, MenuItem, Toolbar, Typography, useMediaQuery, useTheme } from '@mui/material'
 import MenuIcon from '@mui/icons-material/Menu';
-import { withBasePath } from '@/app/_lib/util/links'
+import { withBasePath } from '@radar/shared/util/links'
 import { AccountButton, AccountMenuItemsFragment } from './accountButton'
-import { resolveResourceUrl } from '@/app/_lib/util/resources'
-import { ProtocolContext } from '@/app/_lib/study/protocol/provider.client'
-import { ParticipantContext } from '@/app/_lib/auth/provider.client'
+import { resolveResourceUrl } from '@/lib/util/resources'
+import { ProtocolContext } from '@/lib/study/protocol/provider.client'
+import { ParticipantContext } from '@radar/shared/auth/provider.client'
 import { useRouter } from 'next/navigation'
-import NextButton from '../base/nextButton'
+import NextButton from '@radar/shared/ui/nextButton'
 
 
 interface MenuProps {

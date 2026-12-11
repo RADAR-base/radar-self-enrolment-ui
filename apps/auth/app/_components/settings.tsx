@@ -1,5 +1,5 @@
 "use client"
-import Yup from "yup"
+import * as Yup from "yup"
 import { IOrySettingsFlow } from "@radar/shared/types/ory"
 import { getCsrfToken } from "@radar/shared/auth/util"
 import { withBasePath } from "@radar/shared/util/links"
@@ -48,7 +48,7 @@ export default function SettingsComponent(props: SettingsProps) {
 
   const displayErrors = (flow: IOrySettingsFlow) => {
     if (flow) {
-      if (("messages" in flow.ui) && (flow.ui.messages.length > 0)) {
+      if (flow.ui.messages && flow.ui.messages.length > 0) {
         setErrorText(flow.ui.messages[0].text)
       }
       const passwordNode = (flow.ui.nodes.find(node => node.attributes.name == "password"))

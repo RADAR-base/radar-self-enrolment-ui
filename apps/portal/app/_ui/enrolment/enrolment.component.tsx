@@ -16,8 +16,8 @@ import { schemaFromDefinition } from '@/lib/armt/validation/parser';
 import { EnrolmentRegister } from './register.component';
 import { withBasePath } from '@radar/shared/util/links';
 import { sendGAEvent } from '@next/third-parties/google'
-import StepperProgress from '../components/base/stepperProgress';
-import { buildAdditionalInitialValues, clearCapturedParams } from '../components/base/searchParamsCapture';
+import StepperProgress from '@radar/shared/ui/stepperProgress';
+import { buildAdditionalInitialValues, clearCapturedParams } from '@/_ui/components/base/searchParamsCapture';
 
 
 function generateEligibilitySchema(protocol: EnrolmentProtocol): Yup.Schema {

@@ -6,8 +6,8 @@ import { ArmtStatus } from "@/lib/study/tasks/types";
 import { withBasePath } from "@radar/shared/util/links";
 import { useContext, useEffect } from "react";
 import React from "react";
-import { RadarCard } from "../components/base/card";
-import { CircularProgressWithLabel } from "../components/base/circularProgress";
+import { RadarCard } from "@radar/shared/ui/card";
+import { CircularProgressWithLabel } from "@radar/shared/ui/circularProgress";
 import { MarkdownContainer } from "../components/base/markdown";
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";
 

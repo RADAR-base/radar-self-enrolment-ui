@@ -64,7 +64,7 @@ export function LoginComponent(props: LoginProps) {
 
   const displayErrors = (flow: IOryLoginFlow) => {
     if (flow) {
-      if (flow.ui.messages?.length > 0) {
+      if (flow.ui.messages && flow.ui.messages.length > 0) {
         setErrorText(flow.ui.messages[0].text)
       }
       flow.ui.nodes.filter(node => node.messages.length > 0).forEach(

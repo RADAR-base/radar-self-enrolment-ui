@@ -4,7 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY apps/auth/package.json ./apps/auth/
 COPY packages/shared/package.json ./packages/shared/
-RUN npm ci --workspace=@radar/auth
+RUN npm ci --workspace=@radar/auth \
+  && mkdir -p apps/auth/node_modules packages/shared/node_modules
 
 # Stage 2: Build
 FROM node:22-alpine AS builder
@@ -24,7 +25,7 @@ RUN addgroup -g 1001 nextjs && adduser -D -u 1001 -G nextjs nextjs
 
 COPY --from=builder /app/apps/auth/.next/standalone ./
 COPY --from=builder /app/apps/auth/.next/static ./apps/auth/.next/static
-COPY --from=builder /app/apps/auth/public ./apps/auth/public 2>/dev/null || true
+COPY --from=builder /app/apps/auth/public ./apps/auth/public
 
 RUN mkdir -p /app/apps/auth/.next/cache/images \
   && chown -R nextjs:nextjs /app

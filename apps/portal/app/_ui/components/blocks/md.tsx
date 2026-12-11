@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { ForwardedRef, JSX } from "react";
-import { MarkdownContainer } from "@radar/shared/ui/markdown";
+import { MarkdownContainer } from "@/_ui/components/base/markdown";
 
 export interface IMarkdownBlock {
   blockType: 'markdown'

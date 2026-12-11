@@ -1,7 +1,7 @@
 import { Button, Typography, Link, Table, TableHead, TableRow, TableCell, TableBody } from '@mui/material'
 import { getOverrides, MuiMarkdown } from 'mui-markdown'
 import Image from 'next/image'
-import HoverPopover from './hoverPopover'
+import HoverPopover from '@radar/shared/ui/hoverPopover'
 import NextLink from 'next/link'
 import dynamic from 'next/dynamic'
 
