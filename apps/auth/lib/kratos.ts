@@ -83,8 +83,11 @@ export async function updateRegistrationFlow(flowId: string, data: IUpdateRegist
 }
 
 // Recovery
-export async function createRecoveryFlow() {
-  return kratosGet("/self-service/recovery/browser")
+export async function createRecoveryFlow(return_to?: string) {
+  return kratosGet(
+    "/self-service/recovery/browser",
+    return_to ? new URLSearchParams([["return_to", return_to]]) : undefined,
+  )
 }
 
 export async function getRecoveryFlow(flowId: string) {
@@ -98,8 +101,11 @@ export async function updateRecoveryFlow(flowId: string, data: any, token?: stri
 }
 
 // Verification
-export async function createVerificationFlow() {
-  return kratosGet("/self-service/verification/browser")
+export async function createVerificationFlow(return_to?: string) {
+  return kratosGet(
+    "/self-service/verification/browser",
+    return_to ? new URLSearchParams([["return_to", return_to]]) : undefined,
+  )
 }
 
 export async function getVerificationFlow(flowId: string) {
@@ -113,8 +119,11 @@ export async function completeVerificationFlow(flowId: string, data: any, token?
 }
 
 // Settings
-export async function createSettingsFlow() {
-  return kratosGet("/self-service/settings/browser")
+export async function createSettingsFlow(return_to?: string) {
+  return kratosGet(
+    "/self-service/settings/browser",
+    return_to ? new URLSearchParams([["return_to", return_to]]) : undefined,
+  )
 }
 
 export async function getSettingsFlow(flowId: string) {
