@@ -35,6 +35,12 @@ export async function setCookiesFromResponse(res: Response): Promise<void> {
       }
     }
 
-    cookieJar.set(name, value, options)
+    try {
+      cookieJar.set(name, value, options)
+    } catch {
+      // Server Components cannot set cookies (only Route Handlers and Server
+      // Actions can). Pages that create Kratos flows land here; the browser
+      // already holds the CSRF cookie in that case, so skipping is safe.
+    }
   }
 }
