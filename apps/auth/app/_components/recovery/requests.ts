@@ -14,6 +14,7 @@ export async function SubmitRecoveryEmail({email}: RecoveryEmailFormValues, flow
       flow: flow.id
     })), {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     })
     try {
@@ -42,6 +43,7 @@ export async function SubmitRecoveryCode({ code }: RecoveryCodeFormValues, flow:
     flow: flow.id
   })), {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   })
   const data = await res.json()
