@@ -33,7 +33,7 @@ export function RecoveryPageComponent(props: RecoveryPageComponentProps): React.
     if (flow == undefined) {
       if (flowId == null) {
         const redirUri = withBasePath('/auth/account/settings')
-        fetch(withBasePath(`/api/ory/recovery/browser?return_to=${redirUri}`)).then(
+        fetch(withBasePath(`/auth/api/ory/recovery/browser?return_to=${redirUri}`)).then(
           (response) => {
             try {
               response.json().then(
@@ -47,7 +47,7 @@ export function RecoveryPageComponent(props: RecoveryPageComponentProps): React.
           }
         )
       } else {
-        fetch(withBasePath(`/api/ory/recovery/flows?flow=${flowId}`)).then(
+        fetch(withBasePath(`/auth/api/ory/recovery/flows?flow=${flowId}`)).then(
           (response) => {
             try {
               response.json().then(

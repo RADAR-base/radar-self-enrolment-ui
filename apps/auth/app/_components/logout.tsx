@@ -11,10 +11,10 @@ export function LogoutButton(props: LogoutProps) {
   const onLogout = props.onLogout ? props.onLogout : () => window.location.reload();
 
   const logout = async(): Promise<Response> => {
-    const flowResponse = await fetch(withBasePath('/api/ory/logout/browser'))
+    const flowResponse = await fetch(withBasePath('/auth/api/ory/logout/browser'))
     if (flowResponse.ok) {
       const flowData = await flowResponse.json()
-      const logoutResponse = await fetch(withBasePath('/api/ory/logout?') + 
+      const logoutResponse = await fetch(withBasePath('/auth/api/ory/logout?') + 
         new URLSearchParams({
           logout_token: flowData['logout_token']
         })

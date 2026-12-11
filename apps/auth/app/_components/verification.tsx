@@ -31,7 +31,7 @@ function EmailSentComponent(props: EmailSentComponentProps): React.ReactElement<
       method: 'code'
     }
     if (props.flow) {
-      const res = await fetch(withBasePath('/api/ory/verification?' + new URLSearchParams({
+      const res = await fetch(withBasePath('/auth/api/ory/verification?' + new URLSearchParams({
         flow: props.flow.id
       })), {
         method: 'POST',

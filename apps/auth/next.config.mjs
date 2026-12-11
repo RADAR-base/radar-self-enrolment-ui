@@ -8,6 +8,8 @@ const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..
 const nextConfig = {
   reactStrictMode: false,
   poweredByHeader: false,
+  // Assets are served under the app's public path (e.g. /study/auth), see Dockerfile
+  assetPrefix: process.env.ASSET_PREFIX || undefined,
   output: "standalone",
   outputFileTracingRoot: monorepoRoot,
   transpilePackages: ["@radar/shared"],

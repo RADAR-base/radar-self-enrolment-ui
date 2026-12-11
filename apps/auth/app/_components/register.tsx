@@ -39,7 +39,7 @@ const Register: React.FC<{onRegister?: () => void}> = (props: {onRegister?: () =
   )
 
   const getFlow = async (setFlow: (v: any) => void) => {
-    const response = await fetch(withBasePath('/api/ory/registration/browser'))
+    const response = await fetch(withBasePath('/auth/api/ory/registration/browser'))
     if (response.ok) {
       const data = await response.json()
       router.push(pathname + '?' + createQueryString('flowId', data.id ))
@@ -54,7 +54,7 @@ const Register: React.FC<{onRegister?: () => void}> = (props: {onRegister?: () =
       csrf_token: getCsrfToken(flow),
       traits: {}
     }
-    const res = await fetch(withBasePath('/api/ory/registration?' + new URLSearchParams({
+    const res = await fetch(withBasePath('/auth/api/ory/registration?' + new URLSearchParams({
       flow: flow.id
     })), {
       method: 'POST',

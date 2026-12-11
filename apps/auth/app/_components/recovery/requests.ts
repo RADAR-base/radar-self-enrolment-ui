@@ -10,7 +10,7 @@ export async function SubmitRecoveryEmail({email}: RecoveryEmailFormValues, flow
       csrf_token: getCsrfToken(flow),
       method: 'code'
     }
-    const res = await fetch(withBasePath('/api/ory/recovery?' + new URLSearchParams({
+    const res = await fetch(withBasePath('/auth/api/ory/recovery?' + new URLSearchParams({
       flow: flow.id
     })), {
       method: 'POST',
@@ -38,7 +38,7 @@ export async function SubmitRecoveryCode({ code }: RecoveryCodeFormValues, flow:
     csrf_token: getCsrfToken(flow),
     method: 'code'
   }
-  const res = await fetch(withBasePath('/api/ory/recovery?' + new URLSearchParams({
+  const res = await fetch(withBasePath('/auth/api/ory/recovery?' + new URLSearchParams({
     flow: flow.id
   })), {
     method: 'POST',

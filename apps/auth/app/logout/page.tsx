@@ -4,10 +4,10 @@ import { useEffect } from 'react'
 import { withBasePath } from '@radar/shared/util/links'
 
 async function logout(): Promise<Response> {
-  const flowResponse = await fetch(withBasePath('/api/ory/logout/browser'))
+  const flowResponse = await fetch(withBasePath('/auth/api/ory/logout/browser'))
   if (flowResponse.ok) {
     const flowData = await flowResponse.json()
-    return await fetch(withBasePath('/api/ory/logout?') +
+    return await fetch(withBasePath('/auth/api/ory/logout?') +
       new URLSearchParams({ logout_token: flowData['logout_token'] })
     )
   }

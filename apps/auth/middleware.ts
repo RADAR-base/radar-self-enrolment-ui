@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { basePathFromEnv } from "@radar/shared/util/links"
 
 function generateCspHeaders(nonce: string): string {
   return [
@@ -17,12 +18,33 @@ function generateCspHeaders(nonce: string): string {
   ].join("; ")
 }
 
+/**
+ * The auth app is served publicly under {BASEPATH}/auth (e.g. /study/auth): the
+ * Hydra and Kratos UI URLs point there. Strip whichever prefix reaches us, so it
+ * works whether or not the ingress rewrites the path.
+ */
+function publicPrefixes(): string[] {
+  const own = `${basePathFromEnv()}/auth`
+  return [own, "/auth", process.env.ASSET_PREFIX ?? ""]
+    .filter((p, i, all) => p && all.indexOf(p) === i)
+    .sort((a, b) => b.length - a.length)
+}
+
 export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-nonce", nonce)
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  const pathname = request.nextUrl.pathname
+  const prefix = publicPrefixes().find((p) => pathname === p || pathname.startsWith(p + "/"))
+  let response: NextResponse
+  if (prefix) {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname.slice(prefix.length) || "/"
+    response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+  } else {
+    response = NextResponse.next({ request: { headers: requestHeaders } })
+  }
   response.headers.set("Content-Security-Policy", generateCspHeaders(nonce))
   return response
 }

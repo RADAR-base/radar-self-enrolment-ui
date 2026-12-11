@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { basePathFromEnv } from "@radar/shared/util/links"
 
 function generateCspHeaders(nonce: string, isPdfViewer: boolean): string {
   return [
@@ -22,7 +23,7 @@ function generateCspHeaders(nonce: string, isPdfViewer: boolean): string {
 }
 
 export async function middleware(request: NextRequest) {
-  const basePath = process.env.NEXT_PUBLIC_BASEPATH ?? ""
+  const basePath = basePathFromEnv()
   let pathname = request.nextUrl.pathname
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
 

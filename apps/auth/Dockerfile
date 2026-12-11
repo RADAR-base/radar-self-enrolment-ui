@@ -16,6 +16,9 @@ COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_module
 COPY packages/shared ./packages/shared
 COPY apps/auth ./apps/auth
 COPY tsconfig.base.json ./
+# Public path of the auth app, baked into asset URLs; must match the Hydra/Kratos UI URLs
+ARG ASSET_PREFIX=/study/auth
+ENV ASSET_PREFIX=$ASSET_PREFIX
 RUN cd apps/auth && npm run build
 
 # Stage 3: Production

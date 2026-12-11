@@ -25,7 +25,7 @@ function LoginWithCurrentAccountForm(props: {userSession: any, loginChallenge: s
 }
 
 function getUserSession(setSession: (value: any) => void) {
-  fetch(withBasePath('/api/ory/whoAmI'), {cache: 'no-store'}).then(
+  fetch(withBasePath('/auth/api/ory/whoAmI'), {cache: 'no-store'}).then(
     (response) => {
       if (response.status == 200) {
         response.json().then(
@@ -40,7 +40,7 @@ function getUserSession(setSession: (value: any) => void) {
 
 function createLoginFlow(loginChallenge: string, setFlow: (value: any) => void) {
   fetch(
-    withBasePath('/api/ory/login/browser?login_challenge=' + loginChallenge),
+    withBasePath('/auth/api/ory/login/browser?login_challenge=' + loginChallenge),
     {cache: 'no-store'}
   ).then((response) => {
       if (response.status == 200) {
@@ -55,7 +55,7 @@ function createLoginFlow(loginChallenge: string, setFlow: (value: any) => void) 
 }
 
 async function acceptWithCurrentAccount(loginChallenge: string, router: AppRouterInstance): Promise<void> {
-  const response = await fetch(withBasePath(`/api/oauth/login/accept?login_challenge=${loginChallenge}`),
+  const response = await fetch(withBasePath(`/auth/api/oauth/login/accept?login_challenge=${loginChallenge}`),
     {
       method: 'POST',
       body: JSON.stringify({remember: true})

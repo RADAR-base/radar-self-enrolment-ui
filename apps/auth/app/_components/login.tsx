@@ -34,7 +34,7 @@ export function LoginComponent(props: LoginProps) {
   // )
 
   const getFlow = async (setFlow: (v: any) => void) => {
-    const response = await fetch(withBasePath('/api/ory/login/browser'))
+    const response = await fetch(withBasePath('/auth/api/ory/login/browser'))
     if (response.ok) {
       const data = await response.json()
       // router.replace(pathname + '?' + createQueryString('flowId', data.id ))
@@ -49,7 +49,7 @@ export function LoginComponent(props: LoginProps) {
       csrf_token: getCsrfToken(flow)
     }
       if (flow) {
-      const res = await fetch(withBasePath('/api/ory/login?' + new URLSearchParams({
+      const res = await fetch(withBasePath('/auth/api/ory/login?' + new URLSearchParams({
         flow: flow.id
       })), {
         method: 'POST',

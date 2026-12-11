@@ -5,7 +5,7 @@ import { useEffect } from "react"
 
 export function GetCSRF() {
   useEffect(() => {
-    fetch(withBasePath('/api/ory/login/browser'))
+    fetch(withBasePath('/auth/api/ory/login/browser'))
   }, [])
   return <></>
 }

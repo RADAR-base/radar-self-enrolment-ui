@@ -21,7 +21,7 @@ export default function SettingsComponent(props: SettingsProps) {
   const router = useRouter()
 
   const getFlow = async (setFlow: (v: any) => void) => {
-    const response = await fetch(withBasePath('/api/ory/settings/browser'))
+    const response = await fetch(withBasePath('/auth/api/ory/settings/browser'))
     if (response.ok) {
       const data = await response.json()
       setFlow(data)
@@ -34,7 +34,7 @@ export default function SettingsComponent(props: SettingsProps) {
       csrf_token: getCsrfToken(flow)
     }
     if (flow) {
-      const res = await fetch(withBasePath('/api/ory/settings?' + new URLSearchParams({
+      const res = await fetch(withBasePath('/auth/api/ory/settings?' + new URLSearchParams({
         flow: flow.id
       })), {
         method: 'POST',
