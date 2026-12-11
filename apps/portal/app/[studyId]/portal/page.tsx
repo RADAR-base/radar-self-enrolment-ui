@@ -1,7 +1,8 @@
 "use server"
 import { TaskPanel } from '@/_ui/portal/taskPanel';
 import { ArmtStatus } from '@/lib/study/tasks/types';
-import { getSession, getStudyTasks } from '@/lib/backend';
+import { getSession } from '@/lib/backend';
+import { allTaskStatus } from '@/lib/study/tasks/status';
 import { redirect } from 'next/navigation';
 import { withBasePath } from '@radar/shared/util/links';
 
@@ -14,10 +15,8 @@ export default async function Page(props: { params: Promise<{ studyId: string }>
   }
   const session = await sessionResponse.json()
 
-  const tasksResponse = await getStudyTasks(params.studyId, session.userId)
-  const status: {[key: string]: ArmtStatus} | undefined = tasksResponse.ok
-    ? await tasksResponse.json()
-    : undefined
+  const status: {[key: string]: ArmtStatus} | undefined =
+    (await allTaskStatus(params.studyId, session.userId)) ?? undefined
 
   return (
     <main>

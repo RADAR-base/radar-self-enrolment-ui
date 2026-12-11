@@ -1,114 +1,56 @@
 "use server"
-import { cookies } from "next/headers"
+/**
+ * Accounts, tokens and study records, routed by BACKEND_MODE (see ./mode.ts):
+ *  - direct:   ./backend.direct.ts   (auth app internal API -> Ory)
+ *  - delegate: ./backend.delegate.ts (platform-backend)
+ * Both return the upstream Response with the same body shapes.
+ */
+import { isDelegateMode } from "./mode"
+import * as direct from "./backend.direct"
+import * as delegate from "./backend.delegate"
 
-const BACKEND_URL = process.env.PLATFORM_BACKEND_URL
+const impl = () => (isDelegateMode() ? delegate : direct)
 
-async function getCookieString(): Promise<string> {
-  return (await cookies()).getAll().map((c) => `${c.name}=${c.value}`).join("; ")
+export async function getSession(): Promise<Response> {
+  return impl().getSession()
 }
 
-export async function backendGet(path: string, params?: URLSearchParams): Promise<Response> {
-  if (!BACKEND_URL) return new Response(null, { status: 503 })
-  const url = new URL(BACKEND_URL + path)
-  if (params) url.search = params.toString()
-  return fetch(url, {
-    cache: "no-store",
-    headers: {
-      accept: "application/json",
-      Cookie: await getCookieString(),
-    },
-  })
+export async function getStudyStatus(projectId: string, userId: string): Promise<Response> {
+  return impl().getStudyStatus(projectId, userId)
 }
 
-export async function backendPost(
-  path: string,
-  body: any,
-  params?: URLSearchParams,
-): Promise<Response> {
-  if (!BACKEND_URL) return new Response(null, { status: 503 })
-  const url = new URL(BACKEND_URL + path)
-  if (params) url.search = params.toString()
-  return fetch(url, {
-    method: "POST",
-    cache: "no-store",
-    headers: {
-      accept: "application/json",
-      "Content-Type": "application/json",
-      Cookie: await getCookieString(),
-    },
-    body: JSON.stringify(body),
-  })
+/** All task responses for the participant: { [taskId]: ActiveTaskResponse }. */
+export async function getStudyTasks(projectId: string, userId: string): Promise<Response> {
+  return impl().getStudyTasks(projectId, userId)
 }
 
-export async function backendDelete(path: string): Promise<Response> {
-  if (!BACKEND_URL) return new Response(null, { status: 503 })
-  const url = new URL(BACKEND_URL + path)
-  return fetch(url, {
-    method: "DELETE",
-    cache: "no-store",
-    headers: {
-      accept: "application/json",
-      Cookie: await getCookieString(),
-    },
-  })
+export async function getStudyTask(projectId: string, userId: string, taskId: string): Promise<Response> {
+  return impl().getStudyTask(projectId, userId, taskId)
 }
 
-// Session — portal checks auth state through platform-backend
-
-export async function getSession() {
-  return backendGet("/session")
+export async function submitStudyTask(projectId: string, userId: string, taskId: string, body: any): Promise<Response> {
+  return impl().submitStudyTask(projectId, userId, taskId, body)
 }
 
-export async function getStudyStatus(projectId: string, userId: string) {
-  return backendGet(
-    `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/status`,
-  )
-}
-
-export async function getStudyTasks(projectId: string, userId: string) {
-  return backendGet(
-    `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/tasks`,
-  )
-}
-
-export async function getStudyTask(projectId: string, userId: string, taskId: string) {
-  return backendGet(
-    `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/tasks/${encodeURIComponent(taskId)}`,
-  )
-}
-
-export async function submitStudyTask(projectId: string, userId: string, taskId: string, body: any) {
-  return backendPost(
-    `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/tasks/${encodeURIComponent(taskId)}`,
-    body,
-  )
-}
-
-// Convenience methods for common operations
-
-export async function getProjectStatus(projectId: string) {
-  return backendGet(`/projects/${encodeURIComponent(projectId)}/status`)
-}
-
-export async function createParticipant(projectId: string) {
-  return backendPost(`/projects/${encodeURIComponent(projectId)}/participants`, {})
-}
-
-export async function deleteParticipant(projectId: string, userId: string) {
-  return backendDelete(
-    `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}`,
-  )
+export async function getProjectStatus(projectId: string): Promise<Response> {
+  return impl().getProjectStatus(projectId)
 }
 
 export async function joinProject(
   projectId: string,
   body: { email: string; password: string; traits: any },
-) {
-  return backendPost(`/projects/${encodeURIComponent(projectId)}/join`, body)
+): Promise<Response> {
+  return impl().joinProject(projectId, body)
 }
 
-export async function getParticipantConsent(projectId: string, userId: string) {
-  return backendGet(
-    `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/consent`,
-  )
+export async function getParticipantConsent(projectId: string, userId: string): Promise<Response> {
+  return impl().getParticipantConsent(projectId, userId)
+}
+
+export async function authorize(client: string, scopes: string | null): Promise<Response> {
+  return impl().authorize(client, scopes)
+}
+
+export async function logout(): Promise<Response> {
+  return impl().logout()
 }
