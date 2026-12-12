@@ -1,0 +1,12 @@
+{
+  "description": "Identity without permission metadata must be refused (fail closed), not issued empty claims",
+  "kind": "user",
+  "input": {
+    "identity": {
+      "id": "7f1c2a9e-0000-4000-8000-000000000003",
+      "traits": { "email": "new-user@example.org" }
+    },
+    "grant": { "scopes": ["SUBJECT.READ"] }
+  },
+  "expectedError": "ClaimsError"
+}
