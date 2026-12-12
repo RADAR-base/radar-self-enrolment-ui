@@ -8,7 +8,7 @@ const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..
 const nextConfig = {
   reactStrictMode: false,
   poweredByHeader: false,
-  // Assets are served under the app's public path (e.g. /study/auth), see Dockerfile
+  // Asset URL prefix (Dockerfile default /_rse_auth), independent of the base path
   assetPrefix: process.env.ASSET_PREFIX || undefined,
   output: "standalone",
   outputFileTracingRoot: monorepoRoot,

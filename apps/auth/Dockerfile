@@ -16,13 +16,17 @@ COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_module
 COPY packages/shared ./packages/shared
 COPY apps/auth ./apps/auth
 COPY tsconfig.base.json ./
-# Public path of the auth app, baked into asset URLs; must match the Hydra/Kratos UI URLs
-ARG ASSET_PREFIX=/study/auth
+# Asset URL prefix, baked in at build time. Independent of the base path (like the
+# portal's /_rse) so one image works for any BASEPATH; the ingress routes it to this app.
+ARG ASSET_PREFIX=/_rse_auth
 ENV ASSET_PREFIX=$ASSET_PREFIX
 RUN cd apps/auth && npm run build
 
 # Stage 3: Production
 FROM node:22-alpine AS runner
+# The middleware strips this prefix from asset requests at runtime
+ARG ASSET_PREFIX=/_rse_auth
+ENV ASSET_PREFIX=$ASSET_PREFIX
 WORKDIR /app
 RUN addgroup -g 1001 nextjs && adduser -D -u 1001 -G nextjs nextjs
 

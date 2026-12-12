@@ -20,7 +20,8 @@ function generateCspHeaders(nonce: string): string {
 
 /**
  * The auth app is served publicly under {BASEPATH}/auth (e.g. /study/auth): the
- * Hydra and Kratos UI URLs point there. Strip whichever prefix reaches us, so it
+ * Hydra and Kratos UI URLs point there. Its assets use ASSET_PREFIX (e.g. /_rse_auth),
+ * which does not depend on the base path. Strip whichever prefix reaches us, so it
  * works whether or not the ingress rewrites the path.
  */
 function publicPrefixes(): string[] {
@@ -41,6 +42,11 @@ export async function middleware(request: NextRequest) {
   if (prefix) {
     const url = request.nextUrl.clone()
     url.pathname = pathname.slice(prefix.length) || "/"
+    // The internal API is for the portal, which calls the service directly without
+    // the public prefix. Requests that came in through the ingress never reach it.
+    if (url.pathname === "/api/internal" || url.pathname.startsWith("/api/internal/")) {
+      return new NextResponse(null, { status: 404 })
+    }
     response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
   } else {
     response = NextResponse.next({ request: { headers: requestHeaders } })
