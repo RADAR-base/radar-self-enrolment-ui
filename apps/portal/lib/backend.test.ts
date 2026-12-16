@@ -27,3 +27,31 @@ test.each(['direct', 'delegate'])('%s mode: every backend call has a deadline an
   expect((await backend.getSession()).status).toBe(503)
   expect((await backend.getProjectStatus('s1')).status).toBe(503)
 })
+
+test('delegate mode: only project status reaches platform-backend; the R55 endpoints answer 503 not_available', async () => {
+  vi.stubEnv('BACKEND_MODE', 'delegate')
+  const backend = await import('./backend')
+  fetch.mockResolvedValue(Response.json({ acceptingEnrolment: true }))
+  const calls = [
+    backend.getSession(), backend.getStudyStatus('s1', 'u1'), backend.getStudyTasks('s1', 'u1'), backend.getStudyTask('s1', 'u1', 't1'),
+    backend.submitStudyTask('s1', 'u1', 't1', {}), backend.joinProject('s1', { email: 'a@b.c', password: 'p', traits: {} }),
+    backend.getParticipantConsent('s1', 'u1'), backend.authorize('sep', null),
+  ]
+  for (const res of await Promise.all(calls)) {
+    expect(res.status).toBe(503)
+    expect((await res.json()).error.type).toBe('not_available')
+  }
+  expect(fetch).not.toHaveBeenCalled()
+  expect((await backend.getProjectStatus('s1')).status).toBe(200)
+  expect(String(fetch.mock.calls[0][0])).toBe('http://backend/projects/s1/status')
+})
+
+test.each(['..', '.', '%2e%2e', 'a/../../admin', 'a\\b'])('delegate project status never leaves /projects/<id>/status (%j)', async (id) => {
+  vi.stubEnv('BACKEND_MODE', 'delegate')
+  vi.stubEnv('PLATFORM_BACKEND_URL', 'http://backend/base')
+  const backend = await import('./backend')
+  fetch.mockResolvedValue(Response.json({ acceptingEnrolment: true }))
+  const res = await backend.getProjectStatus(decodeURIComponent(id))
+  for (const call of fetch.mock.calls) expect(new URL(String(call[0])).pathname).toMatch(/^\/base\/projects\/[^/]+\/status$/)
+  if (fetch.mock.calls.length === 0) expect(res.status).toBe(404)
+})
