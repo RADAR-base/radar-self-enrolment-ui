@@ -87,7 +87,7 @@ export async function journey(ctx) {
     })
     await check('logout through portal: session ended, old cookie useless', async () => {
       const old = jar.clone()
-      const r = await j(`${S}/api/auth/logout`, { jar }); assert.equal(r.status, 200, r.status + r.text)
+      const r = await j(`${S}/api/auth/logout`, { jar, method: 'POST', body: {} }); // R65: POST, same-origin JSON assert.equal(r.status, 200, r.status + r.text)
       assert.equal((await j(`${U}/api/ory/whoAmI`, { jar: old })).status, 401)
       assert.equal((await j(`${S}/api/study/paprka/status`, { jar: old })).status, 403)
     })

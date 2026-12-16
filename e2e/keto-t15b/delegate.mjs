@@ -29,7 +29,7 @@ export async function delegate(ctx) {
       ['GET  /api/study/paprka/consent', () => j(`${S}/api/study/paprka/consent`, { jar: sj })],
       ['POST /api/oauth/authorize?client=sep', () => j(`${S}/api/oauth/authorize?client=sep`, { jar: sj, method: 'POST' })],
       ['POST /api/oauth/authorize?client=armt', () => j(`${S}/api/oauth/authorize?client=armt`, { jar: sj, method: 'POST' })],
-      ['GET  /api/auth/logout', () => j(`${S}/api/auth/logout`, { jar: sj.clone() })],
+      ['POST /api/auth/logout', () => j(`${S}/api/auth/logout`, { jar: sj.clone(), method: 'POST', body: {} })],
       ['GET  /api/connect/rsa?device=Oura', () => { const c = sj.clone(); c.c.sep_access_token = 'x'; return j(`${S}/api/connect/rsa?device=Oura`, { jar: c }) }],
       ['POST /api/token-hook (forwarded to the auth app)', () => j(`${S}/api/token-hook`, { method: 'POST', body: hook, headers: { authorization: 'Bearer ' + HOOK_KEY } })],
       ['GET  /paprka/portal (page)', () => j(`${S}/paprka/portal`, { jar: sj, headers: { accept: 'text/html' } })],
@@ -45,7 +45,7 @@ export async function delegate(ctx) {
     }
     const pg = await j(`${S}/paprka/portal`, { jar: sj, headers: { accept: 'text/html' } })
     ctx.rec(4, m.name, 'logged-in participant opening /paprka/portal (session lookup fails): where does it go', 'NOTE', `${pg.status} -> ${pg.headers.get('location')} (the auth login page redirects a logged-in user straight back: possible loop in a browser)`)
-    const lo = await j(`${S}/api/auth/logout`, { jar: sj.clone() })
+    const lo = await j(`${S}/api/auth/logout`, { jar: sj.clone(), method: 'POST', body: {} })
     const replay = await j(`${U}/api/ory/whoAmI`, { jar: sj })
     ctx.rec(4, m.name, 'delegate logout: Kratos session revoked server-side', replay.status === 401 ? 'PASS' : 'FAIL', `logout answered ${lo.status}; replaying the old session cookie against whoAmI -> ${replay.status} (backend /auth/logout does not exist, so only the browser cookie is dropped)`)
     const log = fs.readFileSync(path.join(LOGS, 'portal-delegate.log'), 'utf8').slice(logBefore)

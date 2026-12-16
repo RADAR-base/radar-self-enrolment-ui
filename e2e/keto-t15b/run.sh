@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")"
 docker compose -f compose.yml up -d --wait
-for i in $(seq 1 60); do curl -sf http://127.0.0.1:47170/health/ready >/dev/null && curl -sf http://127.0.0.1:47173/health/ready >/dev/null && break; sleep 1; done
+for i in $(seq 1 60); do curl -sf http://127.0.0.1:47240/health/ready >/dev/null && curl -sf http://127.0.0.1:47243/health/ready >/dev/null && break; sleep 1; done
 node run.mjs "$@"; status=$?
 docker compose -f compose.yml down -v
 exit $status

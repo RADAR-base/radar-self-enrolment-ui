@@ -2,17 +2,17 @@
 
 serve:
   public:
-    base_url: http://localhost:47170/
+    base_url: http://localhost:47240/
   admin:
-    base_url: http://localhost:47171/
+    base_url: http://localhost:47241/
 
 selfservice:
-  default_browser_return_url: http://localhost:47174/study/auth/
+  default_browser_return_url: http://localhost:47244/study/auth/
   allowed_return_urls:
     - "http://127.0.0.1:3000/"
     - "http://127.0.0.1:8080/"
     - "http://127.0.0.1:8081/"
-    - "http://localhost:47174/study/auth/"
+    - "http://localhost:47244/study/auth/"
     - "http://localhost:8080/"
     - "http://localhost:8081/"
 
@@ -28,41 +28,41 @@ selfservice:
 
   flows:
     error:
-      ui_url: http://localhost:47174/study/auth/error
+      ui_url: http://localhost:47244/study/auth/error
 
     settings:
-      ui_url: http://localhost:47174/study/auth/settings
+      ui_url: http://localhost:47244/study/auth/settings
   
     recovery:
       enabled: true
-      ui_url: http://localhost:47174/study/auth/recovery
+      ui_url: http://localhost:47244/study/auth/recovery
       use: code
 
     verification:
       # our current flow necessitates that users reset their password after they activate an account in managementportal,
       # this works as verification
-      ui_url: http://localhost:47174/study/auth/verification
+      ui_url: http://localhost:47244/study/auth/verification
       enabled: true
       use: code
       after:
-        default_browser_return_url: http://localhost:47174/study/auth/study-consent
+        default_browser_return_url: http://localhost:47244/study/auth/study-consent
 
     logout:
       after:
-        default_browser_return_url: http://localhost:47174/study/auth/login
+        default_browser_return_url: http://localhost:47244/study/auth/login
 
     login:
-      ui_url: http://localhost:47174/study/auth/login
+      ui_url: http://localhost:47244/study/auth/login
 
     registration:
-      ui_url: http://localhost:47174/study/auth/registration
+      ui_url: http://localhost:47244/study/auth/registration
       after:
         password:
           hooks:
             # MP's registration webhook (stubbed, see run.mjs): creates the subject from traits.projects[0]
             - hook: web_hook
               config:
-                url: http://host.docker.internal:47179/api/webhook/kratos/subjects
+                url: http://host.docker.internal:47249/api/webhook/kratos/subjects
                 method: POST
                 body: file:///etc/config/kratos/webhook.jsonnet
                 can_interrupt: false

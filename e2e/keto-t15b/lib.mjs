@@ -13,8 +13,8 @@ export const root = path.join(dir, '..', '..')
 export const LOGS = process.env.T15B_LOGS ?? path.join(dir, 'logs')
 fs.mkdirSync(LOGS, { recursive: true })
 
-export const KP = 'http://127.0.0.1:47170', KA = 'http://127.0.0.1:47171/admin'
-export const HP = 'http://127.0.0.1:47172', HA = 'http://127.0.0.1:47173/admin'
+export const KP = 'http://127.0.0.1:47240', KA = 'http://127.0.0.1:47241/admin'
+export const HP = 'http://127.0.0.1:47242', HA = 'http://127.0.0.1:47243/admin'
 export const KEY = 'e2e-internal-key-0123456789', HOOK_KEY = 'e2e-hook-key-0123456789'
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -109,7 +109,7 @@ export async function startMpStub() {
     if (mp.async) { res.writeHead(200).end('{}'); await sleep(mp.delayMs); await push() } else { await push(); res.writeHead(200).end('{}') }
   })
   stubs.mp = srv
-  return listen(srv, 47179)
+  return listen(srv, 47249)
 }
 
 /** platform-backend stand-in that, like upstream today (R55), only has /projects/{name}/status. */

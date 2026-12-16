@@ -28,10 +28,11 @@ function probes(t) {
     ['auth GET ory/recovery/browser', K, get(`${U}/api/ory/recovery/browser`, new Jar())],
     ['auth GET ory/verification/browser', K, get(`${U}/api/ory/verification/browser`, new Jar())],
     ['auth GET ory/settings/browser', K, get(`${U}/api/ory/settings/browser`)],
-    ['auth GET api/auth/logout', K, get(`${U}/api/auth/logout`, lj)],
+    ['auth POST api/auth/logout', K, post(`${U}/api/auth/logout`, {}, lj)],
     ['auth POST oauth/login/accept', KH, post(`${U}/api/oauth/login/accept?login_challenge=x`, { remember: false })],
     ['auth POST oauth/consent', KH, post(`${U}/api/oauth/consent?consent_challenge=x`, { consentAction: 'accept', grantScope: ['openid'] })],
-    ['auth GET oauth/consent', ['hydra'], get(`${U}/api/oauth/consent?consent_challenge=x`, new Jar())],
+    // R66: reading a consent request needs the session it was issued to, so it needs Kratos too.
+    ['auth GET oauth/consent', KH, get(`${U}/api/oauth/consent?consent_challenge=x`)],
     ['auth POST token-hook', K, post(`${U}/api/token-hook`, hook, new Jar(), hk)],
     ['auth GET api/health', [], get(`${U}/api/health`, new Jar())],
     // ---- auth app, internal API (called by the portal; direct on the auth app's own port)
@@ -41,7 +42,7 @@ function probes(t) {
     ['auth internal GET study/tasks/connect', K, get(`${A}/api/internal/study/paprka/tasks/connect`, sj, ik)],
     ['auth internal PUT study/tasks/connect', K, () => j(`${A}/api/internal/study/paprka/tasks/connect`, { jar: sj, method: 'PUT', body: { a: 1 }, headers: ik })],
     ['auth internal GET study/consent', K, get(`${A}/api/internal/study/paprka/consent`, sj, ik)],
-    ['auth internal POST study/join', K, post(`${A}/api/internal/study/paprka/join`, { email: `o-${H.uniq()}@example.org`, password: H.PW(), traits: { id: 'paprka' } }, new Jar(), ik)],
+    ['auth internal POST study/join', [...K, 'backend'], post(`${A}/api/internal/study/paprka/join`, { email: `o-${H.uniq()}@example.org`, password: H.PW(), traits: { id: 'paprka' } }, new Jar(), ik)],
     ['auth internal POST oauth/authorize', KH, post(`${A}/api/internal/oauth/authorize?client=sep`, undefined, sj, ik)],
     ['auth internal POST logout', K, post(`${A}/api/internal/logout`, undefined, lj, ik)],
     // ---- auth pages (server-rendered)
@@ -54,9 +55,9 @@ function probes(t) {
     ['portal GET study/tasks/connect', PK, get(`${S}/api/study/paprka/tasks/connect`)],
     ['portal POST study/tasks/connect', PK, post(`${S}/api/study/paprka/tasks/connect`, { a: 1 })],
     ['portal GET study/consent', PK, get(`${S}/api/study/paprka/consent`)],
-    ['portal POST study/join', PK, post(`${S}/api/study/paprka/join`, { email: `o-${H.uniq()}@example.org`, password: H.PW(), traits: H.full }, new Jar())],
+    ['portal POST study/join', [...PK, 'backend'], post(`${S}/api/study/paprka/join`, { email: `o-${H.uniq()}@example.org`, password: H.PW(), traits: H.full }, new Jar())],
     ['portal POST oauth/authorize?client=sep', [...PK, 'hydra'], post(`${S}/api/oauth/authorize?client=sep`, undefined)],
-    ['portal GET api/auth/logout', PK, get(`${S}/api/auth/logout`, lj)],
+    ['portal POST api/auth/logout', PK, post(`${S}/api/auth/logout`, {}, lj)],
     ['portal GET connect/rsa', [...PK, 'rsa'], () => { const c = sj.clone(); c.c.sep_access_token = 'sep-token'; return j(`${S}/api/connect/rsa?device=Oura`, { jar: c }) }],
     ['portal POST token-hook', PK, post(`${S}/api/token-hook`, hook, new Jar(), hk)],
     ['portal GET api/health', [], get(`${S}/api/health`, new Jar())],
@@ -69,6 +70,8 @@ const classify = (r, affected) => {
   if (affected) {
     if (r.status === 503 && r.ms <= LIMIT) return ['PASS', `503 in ${r.ms} ms`]
     if (r.status === 503) return ['FAIL', `503 but after ${r.ms} ms`]
+    // A page cannot answer 503 from a layout; it must say so instead of rendering as if all were well (R80).
+    if (r.status === 200 && /reach the sign-in service/.test(r.text) && r.ms <= LIMIT) return ['PASS', `200 outage page in ${r.ms} ms`]
     if (r.status >= 500) return ['FAIL', `${r.status} in ${r.ms} ms ${r.text.slice(0, 80)}`]
     return ['NOTE', `masked: ${r.status} in ${r.ms} ms ${r.text.slice(0, 70)}`]
   }
@@ -125,7 +128,7 @@ export async function outages(ctx) {
   for (const hang of [false, true]) for (const m of ctx.modes) {
     const base = `http://127.0.0.1:${m.proxy.port}`, { U, S } = H.urls(base)
     stopStub('mp'); await sleep(200)
-    if (hang) await startBlackHole(47179, 'mp')
+    if (hang) await startBlackHole(47249, 'mp')
     try {
       const email = `mp-${H.uniq()}@example.org`, pw = H.PW()
       const r = await H.portalJoin(S, email, pw, H.full)

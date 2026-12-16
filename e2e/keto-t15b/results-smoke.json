@@ -1,0 +1,93 @@
+[
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "join through portal: 200, session cookie, identity with server-set projects[0]",
+  "verdict": "PASS",
+  "detail": "userId=1574cba3-6b7a-4c40-a95a-6deac3bdf2ac continue_with=[{\"action\":\"redirect_browser_to\",\"redirect_browser_to\":\"http://localhost:47244/study/auth/\"},{\"action\":\"show_verification_ui\",\"flow\":{\"id\":\"3cf61bec-bb9a-4853-8"
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "MP webhook stub wrote metadata_public (roles, mp_login) and it survived the app writing metadata_admin",
+  "verdict": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "Kratos verification through the auth app routes (code from the courier queue)",
+  "verdict": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "login through the auth app (fresh browser), whoAmI",
+  "verdict": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "Hydra login+consent through auth app; token (with hook): sub = user_name = mp_login, roles from MP, hook ran",
+  "verdict": "PASS",
+  "detail": "sub=1574cba3-6b7a-4c40-a95a-6deac3bdf2ac scope=openid offline PROJECT.READ"
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "refresh grant: token hook re-reads Kratos (roles changed by MP show up in the new token)",
+  "verdict": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "portal: session summary, study status, tasks, consent, SEP token, RSA link",
+  "verdict": "PASS",
+  "detail": "consent 200, sep connected, rsa user=1574cba3-6b7a-4c40-a95a-6deac3bdf2ac"
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "8 concurrent task submissions from one participant (read-modify-write of metadata_admin): none lost",
+  "verdict": "PASS",
+  "detail": "8/8 ok, 8/8 stored"
+ },
+ {
+  "scenario": 1,
+  "mode": "keep",
+  "name": "logout through portal: session ended, old cookie useless",
+  "verdict": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "R82",
+  "mode": "strip",
+  "name": "GET /study/auth/api/internal/session with the key through the stripping proxy -> 404",
+  "verdict": "PASS",
+  "detail": "404"
+ },
+ {
+  "scenario": "R82",
+  "mode": "strip",
+  "name": "POST /study/auth/api/internal/study/default/join with the key through the stripping proxy -> 404",
+  "verdict": "PASS",
+  "detail": "404"
+ },
+ {
+  "scenario": "R82",
+  "mode": "strip",
+  "name": "GET /api/internal/session with the key through the stripping proxy -> 404",
+  "verdict": "PASS",
+  "detail": "404"
+ },
+ {
+  "scenario": "R82",
+  "mode": "-",
+  "name": "direct call (no proxy headers) still reaches the internal API (401/403 without a session, not 404)",
+  "verdict": "PASS",
+  "detail": "403"
+ }
+]

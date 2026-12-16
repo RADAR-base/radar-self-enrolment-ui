@@ -60,7 +60,7 @@ export async function oauthStart(scope = 'openid offline PROJECT.READ') {
   const lc = new URL(a.headers.get('location')).searchParams.get('login_challenge'); assert.ok(lc, 'login_challenge ' + a.status)
   return { cl, hjar, lc }
 }
-export const toHP = (u) => u.replace('http://localhost:47172', HP)
+export const toHP = (u) => u.replace('http://localhost:47242', HP)
 export const loginAccept = (U, lc, jar, body = { remember: false }) => j(`${U}/api/oauth/login/accept?login_challenge=${encodeURIComponent(lc)}`, { jar, method: 'POST', body })
 export async function consentChallenge(o, loginRedirect) {
   const r = await j(toHP(loginRedirect), { jar: o.hjar })

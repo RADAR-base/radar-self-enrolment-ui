@@ -43,14 +43,14 @@ export async function attacks(ctx) {
     const check = chk(ctx, m.name)
 
     // ---------------- registration
-    await check('A1 portal join cannot set projects/userId: caller values are dropped, server userId used (200, neutralised, not refused)', async () => {
+    await check('A1 portal join cannot set projects/userId: refused with 400, nothing created (R83)', async () => {
       const email = `a1-${H.uniq()}@example.org`
-      const r = await H.portalJoin(S, email, H.PW(), { projects: [{ id: 'default', userId: victim.userId }], userId: victim.userId, id: 'default', ...H.full })
-      assert.equal(r.status, 200, r.status + r.text.slice(0, 200))
-      const i = await H.waitMp(email); const p = i.traits.projects
-      assert.equal(p.length, 1); assert.equal(p[0].id, 'paprka'); assert.notEqual(p[0].userId, victim.userId); assert.equal(i.metadata_public.mp_login, p[0].userId)
-      assert.deepEqual(i.metadata_public.roles, ['paprka:ROLE_PARTICIPANT'])
-      return `traits.projects[0]=${p[0].id}/${p[0].userId.slice(0, 8)}…`
+      for (const traits of [{ projects: [{ id: 'default', userId: victim.userId }], ...H.full }, { userId: victim.userId, ...H.full }]) {
+        const r = await H.portalJoin(S, email, H.PW(), traits)
+        assert.equal(r.status, 400, r.status + r.text.slice(0, 200))
+      }
+      assert.equal(await H.byEmail(email), undefined, 'identity created')
+      return '400 for traits.projects and traits.userId; no identity'
     })
     await check('A2 portal join into a closed study (default) -> 403, unknown study -> 404, nothing created', async () => {
       const e1 = `a2-${H.uniq()}@example.org`, e2 = `a2-${H.uniq()}@example.org`
@@ -87,15 +87,17 @@ export async function attacks(ctx) {
       return `with key ${direct.status}; through proxy without key ${viaProxy.status}`
     })
     // direct Kratos public: the app-level 400 cannot apply
-    await check('A5 DIRECT Kratos public registration with traits.projects -> must be refused', async () => {
+    // R77: no SEP UI change. Kratos' public API is not the SEP UI's to guard: T6 (MP's webhook refuses a
+    // registration for a study not accepting enrolment) and T16 (chart blocks the public registration
+    // route) cover it. The MP stub here accepts everything, so this records what Kratos alone does.
+    {
       const email = `a5-${H.uniq()}@example.org`, jar = new Jar(); const uid = 'a5-login-' + H.uniq()
       const f = (await j(`${KP}/self-service/registration/browser`, { jar })).json
       const r = await j(`${KP}/self-service/registration?flow=${f.id}`, { jar, method: 'POST', body: { method: 'password', password: H.PW(), csrf_token: H.csrf(f), traits: { email, projects: [{ id: 'default', userId: uid }] } } })
       const i = await H.byEmail(email); const meta = i && (await H.waitMp(email))
-      const detail = `Kratos ${r.status}; identity ${i ? 'CREATED' : 'none'}; metadata_public ${JSON.stringify(meta?.metadata_public ?? null)}`
-      assert.ok(!i || !meta.metadata_public?.mp_login, 'enrolled into a closed study (default) as ' + meta?.metadata_public?.mp_login + ' bypassing portal/app checks: ' + detail)
-      return detail
-    })
+      note(ctx, m.name, 'A5 DIRECT Kratos public registration with traits.projects (carry: T6 MP webhook gate + T16 chart block, R77)',
+        `Kratos ${r.status}; identity ${i ? 'CREATED' : 'none'}; mp_login ${meta?.metadata_public?.mp_login ? 'set by the accepting stub' : 'none'}`)
+    }
     await check('A6 DIRECT Kratos public registration reusing a victim userId -> no impersonation (MP refuses duplicate login)', async () => {
       const email = `a6-${H.uniq()}@example.org`, jar = new Jar()
       const f = (await j(`${KP}/self-service/registration/browser`, { jar })).json
@@ -185,7 +187,7 @@ export async function attacks(ctx) {
           const r = await j(`${U}/api/ory/${kind}/browser?return_to=${encodeURIComponent(p)}`, { jar })
           const rt = r.json?.return_to
           const refused = r.status >= 400 && r.status < 500
-          const sameOrigin = r.status === 200 && (rt === undefined || rt === '' || /^http:\/\/localhost:47174\/study\/auth\//.test(rt))
+          const sameOrigin = r.status === 200 && (rt === undefined || rt === '' || /^http:\/\/localhost:47244\/study\/auth\//.test(rt))
           if (!(refused || sameOrigin) || /evil/.test(rt ?? '')) bad.push(`${JSON.stringify(p)} -> ${r.status} return_to=${rt}`)
         }
         assert.deepEqual(bad, [])
@@ -243,8 +245,9 @@ export async function attacks(ctx) {
     await check(`D2 what the key reaches from outside (${m.name}): /study/auth/api/internal/session with the key`, async () => {
       const aj = await H.appLogin(U, victim.email, victim.pw)
       const r = await rawReq(port, '/study/auth/api/internal/session', { headers: { 'x-internal-api-key': KEY }, jar: aj })
-      if (m.name === 'strip') assert.equal(r.status, 200, 'expected reachable behind a stripping ingress, got ' + r.status)
-      else assert.equal(r.status, 404)
+      // R82: the auth app refuses /api/internal on a proxied request (proxy headers), so a stripping ingress
+      // no longer exposes it either. The ingress deny (T16) stays the primary control.
+      assert.equal(r.status, 404)
       const j2 = await rawReq(port, '/study/auth/api/internal/study/default/join', { method: 'POST', headers: { 'x-internal-api-key': KEY, 'content-type': 'application/json' }, body: JSON.stringify({ email: `d2-${H.uniq()}@example.org`, password: H.PW(), traits: { id: 'default' } }) })
       return `session ${r.status}; join into closed study 'default' with key only ${j2.status}${j2.status === 200 ? ' (portal closed-study check bypassed by a key holder)' : ''}`
     })
