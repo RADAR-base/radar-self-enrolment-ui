@@ -47,7 +47,7 @@ test('logs carry ids only, never the payload, email or secret', async () => {
   await POST(req())
   await POST(req({ nonsense: 'a@b.c' }))
   await POST(req(payload, 'Bearer a@b.c'))
-  const logged = JSON.stringify(logs.mock.calls.map((c) => c.map(String)))
+  const logged = JSON.stringify(logs.mock.calls.map((c: unknown[]) => c.map(String)))
   expect(logged).not.toContain('a@b.c')
   expect(logged).not.toContain('secret')
 })

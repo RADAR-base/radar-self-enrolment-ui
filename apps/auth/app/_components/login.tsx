@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { Box, Button, Link, Stack, TextField, Typography } from "@mui/material"
 import React, { useContext, useEffect, useState } from "react"
 import { useFormik } from "formik"
-import { withBasePath } from "@radar/shared/util/links"
+import { safeRedirectPath, withBasePath } from "@radar/shared/util/links"
 import { getCsrfToken } from '@radar/shared/auth/util'
 import { ParticipantContext } from '@radar/shared/auth/provider.client'
 import { IOryLoginFlow } from '@radar/shared/types/ory'
@@ -87,7 +87,7 @@ export function LoginComponent(props: LoginProps) {
   }, [flow])
 
   const onLogin = props.onLogin ? props.onLogin : () => {
-    router.replace(props.redirectTo ?? withBasePath('/'))
+    router.replace(safeRedirectPath(props.redirectTo, withBasePath('/')))
     router.refresh()
   }
 

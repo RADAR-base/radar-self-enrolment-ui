@@ -179,9 +179,10 @@ export default function Page() {
     //   accept()
     // }
     if ((scopes.length > 0) && (!!userSession)) {
-      if (userIsParticipant(userSession) && 
-        (consent?.client?.client_id == 'SEP') || 
-        (consent?.client?.client_id == 'aRMT')) {
+      // Auto-accept only participants signing in to the first-party SEP or aRMT clients.
+      if (userIsParticipant(userSession) &&
+        ((consent?.client?.client_id == 'SEP') ||
+        (consent?.client?.client_id == 'aRMT'))) {
         accept()
       } else {
         setIsLoading(false)
