@@ -37,9 +37,20 @@ test('inactive identities get no token', async () => {
   expect((await POST(req())).status).toBe(403)
 })
 
-test('Kratos unreachable -> no token', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('t', 'TimeoutError')))
-  expect((await POST(req())).status).toBeGreaterThanOrEqual(400)
+test.each([
+  ['unreachable', () => Promise.reject(new TypeError('fetch failed'))],
+  ['timed out', () => Promise.reject(new DOMException('t', 'TimeoutError'))],
+  ['answering 500', async () => new Response('{}', { status: 500 })],
+])('Kratos %s -> 503 (an outage, not an authentication failure)', async (_, impl) => {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(impl))
+  const res = await POST(req())
+  expect(res.status).toBe(503)
+  expect((await res.json()).error.type).toBe('unavailable')
+})
+
+test('a key of the right length with a non-ASCII byte is 401, not a 500', async () => {
+  const res = await POST(req(payload, 'Bearer secre\u00e9'))
+  expect(res.status).toBe(401)
 })
 
 test('logs carry ids only, never the payload, email or secret', async () => {

@@ -6,7 +6,7 @@
  * Every request must carry the shared INTERNAL_API_KEY. The user is always the
  * owner of the forwarded Kratos session cookie; user IDs in the URL are ignored.
  */
-import { timingSafeEqual } from "crypto"
+import { createHash, timingSafeEqual } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { unavailable } from "@radar/shared/util/upstream"
 import { whoAmI } from "./kratos"
@@ -14,15 +14,34 @@ import { participantProjects, participantSubject } from "./participant"
 
 export const INTERNAL_KEY_HEADER = "x-internal-api-key"
 
+/** Constant-time secret comparison that leaks neither the length nor throws on odd bytes. */
+export function sameSecret(given: string, expected: string): boolean {
+  const digest = (v: string) => createHash("sha256").update(v, "utf8").digest()
+  return timingSafeEqual(digest(given), digest(expected))
+}
+
+/**
+ * Headers that a reverse proxy or ingress adds and Next.js itself never does. The portal calls this
+ * API pod-to-pod with none of them; a request that carries one came in through a public proxy
+ * (for example an ingress that strips /study/auth), so it is refused as if the route did not exist.
+ * Not in the list: x-forwarded-{host,port,proto,for}, which Next.js adds to every request.
+ */
+const PROXY_HEADERS = [
+  "forwarded", "via", "x-real-ip", "x-forwarded-prefix", "x-forwarded-server", "x-forwarded-scheme", "x-scheme",
+  "x-original-uri", "x-original-url", "x-original-forwarded-for", "x-forwarded-uri", "x-envoy-external-address",
+]
+
 /** Returns an error response if the caller is not the portal, otherwise null. */
 export function rejectUnlessInternal(request: NextRequest): Response | null {
+  if (PROXY_HEADERS.some((h) => request.headers.has(h))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 })
+  }
   const expected = process.env.INTERNAL_API_KEY
   if (!expected) {
     console.error("INTERNAL_API_KEY is not configured; rejecting internal API request")
     return NextResponse.json({ error: "Internal API not configured" }, { status: 503 })
   }
-  const given = request.headers.get(INTERNAL_KEY_HEADER) ?? ""
-  if (given.length !== expected.length || !timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+  if (!sameSecret(request.headers.get(INTERNAL_KEY_HEADER) ?? "", expected)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
   return null
@@ -36,15 +55,16 @@ export interface KratosIdentity {
   metadata_public?: any
 }
 
-/** The session owner's identity, or an error response: 503 if Kratos is unavailable, else 403. */
+/** The session owner's identity, or an error response: 503 if Kratos fails in any way, else 403. */
 export async function sessionIdentity(): Promise<KratosIdentity | Response> {
+  let res: Response
   try {
-    const res = await whoAmI()
-    if (res.status === 200) {
-      return (await res.json()).identity as KratosIdentity
-    }
-    if (res.status === 503) return unavailable()
-  } catch { /* fall through */ }
+    res = await whoAmI()
+    if (res.status === 200) return (await res.json()).identity as KratosIdentity
+  } catch {
+    return unavailable()
+  }
+  if (res.status >= 500) return unavailable()
   return NextResponse.json(
     { error: { type: "authentication", content: { message: "No user session" } } },
     { status: 403 },

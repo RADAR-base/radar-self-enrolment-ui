@@ -32,6 +32,28 @@ describe('INTERNAL_API_KEY', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  test('a key of the right length with a non-ASCII byte is 401, not a thrown RangeError', () => {
+    vi.stubEnv('INTERNAL_API_KEY', 'secret-key-123')
+    expect(rejectUnlessInternal(req('secret-key-12\u00e9'))?.status).toBe(401)
+  })
+
+  test.each([
+    ['x-real-ip', '203.0.113.7'], ['forwarded', 'for=203.0.113.7'], ['x-forwarded-prefix', '/study/auth'],
+    ['x-original-uri', '/study/auth/api/internal/session'], ['x-envoy-external-address', '203.0.113.7'], ['via', '1.1 google'],
+    ['x-forwarded-server', 'traefik'], ['x-scheme', 'https'],
+  ])('a request that came through a reverse proxy (%s) is 404 even with the right key', (header, value) => {
+    vi.stubEnv('INTERNAL_API_KEY', 'secret-key-123')
+    const r = new NextRequest('http://auth/api/internal/session', { headers: { 'x-internal-api-key': 'secret-key-123', [header]: value } })
+    expect(rejectUnlessInternal(r)?.status).toBe(404)
+  })
+
+  test("Next's own x-forwarded-{host,port,proto,for} do not count as a proxy", () => {
+    vi.stubEnv('INTERNAL_API_KEY', 'secret-key-123')
+    const r = new NextRequest('http://auth/api/internal/session', { headers: { 'x-internal-api-key': 'secret-key-123',
+      'x-forwarded-host': 'auth:3000', 'x-forwarded-port': '3000', 'x-forwarded-proto': 'http', 'x-forwarded-for': '10.0.0.5' } })
+    expect(rejectUnlessInternal(r)).toBeNull()
+  })
+
   test('a handler that throws (e.g. Kratos admin down) fails closed with 503', async () => {
     vi.stubEnv('INTERNAL_API_KEY', 'k')
     const res = await internal(async () => { throw new Error('Failed to read identity k1: 503') })(req('k'), {})
@@ -44,6 +66,15 @@ describe('sessionIdentity', () => {
     whoAmI.mockResolvedValueOnce(new Response('{}', { status: 401 }))
     expect(((await sessionIdentity()) as Response).status).toBe(403)
     whoAmI.mockResolvedValueOnce(new Response('{}', { status: 503 }))
+    expect(((await sessionIdentity()) as Response).status).toBe(503)
+  })
+
+  test('Kratos 500 or an unreadable body -> 503, never "No user session"', async () => {
+    whoAmI.mockResolvedValueOnce(new Response('{}', { status: 500 }))
+    expect(((await sessionIdentity()) as Response).status).toBe(503)
+    whoAmI.mockResolvedValueOnce(new Response('not json', { status: 200 }))
+    expect(((await sessionIdentity()) as Response).status).toBe(503)
+    whoAmI.mockRejectedValueOnce(new Error('boom'))
     expect(((await sessionIdentity()) as Response).status).toBe(503)
   })
 })

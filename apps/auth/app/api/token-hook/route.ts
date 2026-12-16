@@ -7,8 +7,8 @@
  * Internal endpoint: Hydra authenticates with TOKEN_HOOK_API_KEY.
  */
 import { NextRequest, NextResponse } from "next/server"
-import { timingSafeEqual } from "crypto"
-import { upstreamFetch } from "@radar/shared/util/upstream"
+import { unavailable, upstreamFetch } from "@radar/shared/util/upstream"
+import { sameSecret } from "@/lib/internal"
 import { buildClaims, clientCredentialsClaims, ClaimsError } from "@/lib/claims"
 
 function isAuthorized(request: NextRequest): boolean {
@@ -20,8 +20,7 @@ function isAuthorized(request: NextRequest): boolean {
   const header = request.headers.get('authorization')
   if (!header) return false
   const token = header.startsWith('Bearer ') ? header.substring(7) : header
-  if (token.length !== apiKey.length) return false
-  return timingSafeEqual(Buffer.from(token), Buffer.from(apiKey))
+  return sameSecret(token, apiKey)
 }
 
 const error = (status: number, type: string, message: string) =>
@@ -61,6 +60,8 @@ export async function POST(request: NextRequest) {
     const kratosAdminUrl = process.env.KRATOS_ADMIN_URL
     if (!kratosAdminUrl) throw new Error('KRATOS_ADMIN_URL must be configured')
     const res = await upstreamFetch(`${kratosAdminUrl}/identities/${encodeURIComponent(kratosId)}`, { cache: 'no-store' })
+    // An outage is not an authentication failure: Hydra still refuses the token, but operators see 503.
+    if (res.status === 503) return unavailable()
     if (!res.ok) throw new Error(`Failed to fetch identity from Kratos: ${res.status}`)
     identity = await res.json()
     // A deactivated account must not keep refreshing tokens.
