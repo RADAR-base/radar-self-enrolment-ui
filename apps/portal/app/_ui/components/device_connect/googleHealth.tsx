@@ -8,12 +8,13 @@ import Image from 'next/image'
 const GOOGLE_PRIVACY_POLICY_URL = 'https://radar-base.org/google-privacy-policy/'
 
 interface GoogleHealthPageProps {
+  studyId: string
   guideUrl?: string
   videoUrl?: string
 }
 
-export function GoogleHealthPage({ guideUrl, videoUrl }: GoogleHealthPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=GoogleHealth')
+export function GoogleHealthPage({ guideUrl, videoUrl, studyId }: GoogleHealthPageProps) {
+  const linkUrl = withBasePath('/api/connect/rsa?device=GoogleHealth&study=' + encodeURIComponent(studyId))
   return (
   <Container maxWidth="lg" disableGutters>
     <RadarCard>

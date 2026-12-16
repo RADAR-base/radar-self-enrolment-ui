@@ -7,12 +7,13 @@ import Image from 'next/image'
 
 
 interface HuaweiPageProps {
+  studyId: string
   guideUrl?: string
   videoUrl?: string
 }
 
-export function HuaweiPage({ guideUrl, videoUrl }: HuaweiPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=Huawei')
+export function HuaweiPage({ guideUrl, videoUrl, studyId }: HuaweiPageProps) {
+  const linkUrl = withBasePath('/api/connect/rsa?device=Huawei&study=' + encodeURIComponent(studyId))
   return (
   <Container maxWidth="lg" disableGutters>
     <RadarCard>

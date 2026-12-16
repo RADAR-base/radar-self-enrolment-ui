@@ -7,9 +7,11 @@ import { withBasePath } from '@radar/shared/util/links';
 import { LogoutButton } from "@/app/_components/logout";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { RadarCard } from "@radar/shared/ui/card";
+import { NotEnrolledNotice } from "@radar/shared/ui/refusal";
 
 function LoginWithCurrentAccountForm(props: {userSession: any, loginChallenge: string}) {
   const router = useRouter()
+  const [refused, setRefused] = useState(false)
   return (      
     <Box 
       display="flex"
@@ -19,7 +21,8 @@ function LoginWithCurrentAccountForm(props: {userSession: any, loginChallenge: s
       p={4}>
       <Typography variant="h2">Login</Typography>
       <Typography>Log in to [app] as {props.userSession.identity.traits.email}</Typography>
-      <Button onClick={() => acceptWithCurrentAccount(props.loginChallenge, router)}>Sign in</Button>
+      {refused && <NotEnrolledNotice />}
+      <Button onClick={async () => setRefused(await acceptWithCurrentAccount(props.loginChallenge, router) == 'not_enrolled')}>Sign in</Button>
       <LogoutButton />
     </Box>)
 }
@@ -40,7 +43,7 @@ function getUserSession(setSession: (value: any) => void) {
 
 function createLoginFlow(loginChallenge: string, setFlow: (value: any) => void) {
   fetch(
-    withBasePath('/auth/api/ory/login/browser?login_challenge=' + loginChallenge),
+    withBasePath('/auth/api/ory/login/browser?login_challenge=' + encodeURIComponent(loginChallenge)),
     {cache: 'no-store'}
   ).then((response) => {
       if (response.status == 200) {
@@ -54,8 +57,8 @@ function createLoginFlow(loginChallenge: string, setFlow: (value: any) => void) 
   )
 }
 
-async function acceptWithCurrentAccount(loginChallenge: string, router: AppRouterInstance): Promise<void> {
-  const response = await fetch(withBasePath(`/auth/api/oauth/login/accept?login_challenge=${loginChallenge}`),
+async function acceptWithCurrentAccount(loginChallenge: string, router: AppRouterInstance): Promise<'not_enrolled' | undefined> {
+  const response = await fetch(withBasePath(`/auth/api/oauth/login/accept?login_challenge=${encodeURIComponent(loginChallenge)}`),
     {
       method: 'POST',
       body: JSON.stringify({remember: true})
@@ -64,6 +67,11 @@ async function acceptWithCurrentAccount(loginChallenge: string, router: AppRoute
   if (response.ok) {
     const data = await response.json()
     window.location.replace(data.redirect_to)
+    return
+  }
+  const data = await response.json().catch(() => undefined)
+  if (response.status == 403 && data?.error?.type == 'not_enrolled') {
+    return 'not_enrolled'
   }
 }
 
@@ -106,7 +114,8 @@ export default function Page() {
     if (userSession === undefined) {
       getUserSession(setUserSession)
     } else if (userSession === null) {
-      window.location.replace(withBasePath(`/auth/login?redirect_to=${"/auth/oauth-login?" + searchParams.toString()}`))
+      // Back here after sign-in, with the challenge intact (encoded so its query stays ours).
+      window.location.replace(withBasePath('/auth/login?redirect_to=' + encodeURIComponent(withBasePath('/auth/oauth-login?' + searchParams.toString()))))
       // if (flow == undefined) {
       //   createLoginFlow(loginChallenge ?? '', setFlow)
       // } else {
@@ -129,7 +138,11 @@ export default function Page() {
         return
       }
       if (userIsParticipant(userSession)) {
-        acceptWithCurrentAccount(loginChallenge, router)
+        acceptWithCurrentAccount(loginChallenge, router).then((refused) => {
+          if (refused) {
+            setContent(<LoginCard><Box><NotEnrolledNotice /><Box mt={2}><LogoutButton /></Box></Box></LoginCard>)
+          }
+        })
         return
       }
       setContent(<LoginCard><LoginWithCurrentAccountForm userSession={userSession} loginChallenge={loginChallenge} /></LoginCard>)

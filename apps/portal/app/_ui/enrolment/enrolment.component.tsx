@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation'
 import Yup from '@/lib/armt/validation/yup'
 import { useFormik } from 'formik';
-import { Box, Button, Container, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Container, Divider, Stack } from '@mui/material';
+import { StudyClosedNotice } from '@radar/shared/ui/refusal';
 
 import { EnrolmentStudyInformation } from './information.component';
 import { EnrolmentEligibility } from './eligibility.component';
@@ -175,6 +176,7 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
   const [disabled, setDisabled] = React.useState(true)
   const [stepIdx, setStep] = React.useState(0)
   let [errorText, setErrorText] = useState<string>('');
+  let [closed, setClosed] = useState<boolean>(false);
   const contentRef = useRef<HTMLElement>(undefined)
 
   let additionalDefinition: ArmtDefinition | undefined;
@@ -249,7 +251,7 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
                 const verificationFlow = getVerificationFlowId(data as JoinResponse)
 
                 if (verificationFlow) {
-                  router.push(withBasePath(`/auth/verification?flow=${verificationFlow}&return_to=${encodeURIComponent(withBasePath(`/${studyProtocol.studyId}/portal`))}`))
+                  router.push(withBasePath(`/auth/verification?flow=${encodeURIComponent(verificationFlow)}&return_to=${encodeURIComponent(withBasePath(`/${studyProtocol.studyId}/portal`))}`))
                   router.refresh()
                 } else {
                   router.push(withBasePath(`/${studyProtocol.studyId}/portal`))
@@ -259,6 +261,13 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
             )
             return
           }
+          if (res.status == 403) {
+            sendGAEvent('event', 'study_enrolment', {status: 'closed'})
+            setClosed(true)
+            scrollToTop()
+            return
+          }
+          setClosed(false)
           if (res.status == 400) {
             sendGAEvent('event', 'study_enrolment', {status: 'submission_error'})
             res.json().then(
@@ -424,7 +433,9 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
     >
       <form onSubmit={formik.handleSubmit}>
         <Box display={'inline'} gap={2} margin={"auto"} aria-live="polite">
-          {errorText && <Typography variant='overline' color='error'>{errorText}</Typography>}
+          {closed
+            ? <StudyClosedNotice />
+            : errorText && <Alert severity="error" role="none" sx={{ mb: 2 }}>{errorText}</Alert>}
           <Box  ref={contentRef}> 
            {stepContent[steps[stepIdx]]}
           </Box>

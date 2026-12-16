@@ -7,12 +7,13 @@ import Image from 'next/image'
 
 
 interface OuraPageProps {
+  studyId: string
   guideUrl?: string
   videoUrl?: string
 }
 
-export function OuraPage({ guideUrl, videoUrl }: OuraPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=Oura')
+export function OuraPage({ guideUrl, videoUrl, studyId }: OuraPageProps) {
+  const linkUrl = withBasePath('/api/connect/rsa?device=Oura&study=' + encodeURIComponent(studyId))
   return (
     <Container maxWidth="lg" disableGutters>
       <RadarCard>

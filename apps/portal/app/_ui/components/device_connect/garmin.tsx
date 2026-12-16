@@ -7,12 +7,13 @@ import Image from 'next/image'
 
 
 interface GarminPageProps {
+  studyId: string
   guideUrl?: string
   videoUrl?: string
 }
 
-export function GarminPage({ guideUrl, videoUrl }: GarminPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=Garmin')
+export function GarminPage({ guideUrl, videoUrl, studyId }: GarminPageProps) {
+  const linkUrl = withBasePath('/api/connect/rsa?device=Garmin&study=' + encodeURIComponent(studyId))
   return (
   <Container maxWidth="lg" disableGutters>
     <RadarCard>

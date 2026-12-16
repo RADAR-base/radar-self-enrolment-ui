@@ -1,22 +1,33 @@
 "use client"
 import { withBasePath } from "@radar/shared/util/links"
+import { NotEnrolledNotice } from "@radar/shared/ui/refusal"
 import { Box, CircularProgress, Link, Stack, Typography } from "@mui/material"
 import { useState, useEffect } from "react"
 
 export function GetOauthToken() {
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<false | 'failed' | 'not_enrolled'>(false)
 
   useEffect(() => {
     fetch(withBasePath('/api/oauth/authorize?client=sep'), { method: 'POST' })
-      .then(res => {
+      .then(async res => {
         if (res.ok) {
           window.location.reload()
-        } else {
-          setError(true)
+          return
         }
+        // The account is not linked to this study yet: retrying cannot help, so say so.
+        const body = await res.json().catch(() => undefined)
+        setError(res.status === 403 && body?.error?.type === 'not_enrolled' ? 'not_enrolled' : 'failed')
       })
-      .catch(() => setError(true))
+      .catch(() => setError('failed'))
   }, [])
+
+  if (error === 'not_enrolled') {
+    return (
+      <Box sx={{ alignSelf: 'center', margin: 'auto', pt: 16, pb: 16, maxWidth: 600 }}>
+        <Box m={4}><NotEnrolledNotice /></Box>
+      </Box>
+    )
+  }
 
   if (error) {
     return (

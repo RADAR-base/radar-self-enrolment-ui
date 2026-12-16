@@ -31,22 +31,22 @@ export default async function Page(props: { params: Promise<{ studyId: string, d
 
   switch (params.deviceId) {
     case "fitbit":
-      content = <FitbitPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
+      content = <FitbitPage studyId={params.studyId} guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
       break
     case "google_health":
-      content = <GoogleHealthPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
+      content = <GoogleHealthPage studyId={params.studyId} guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
       break
     case "huawei":
-      content = <HuaweiPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
+      content = <HuaweiPage studyId={params.studyId} guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
       break
     case "apple_health":
       content = <HealthKitPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
       break
     case "garmin":
-      content = <GarminPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
+      content = <GarminPage studyId={params.studyId} guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
       break
     case "oura":
-      content = <OuraPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
+      content = <OuraPage studyId={params.studyId} guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} />
       break
     case "radar_armt":
       content = <ArmtPage guideUrl={deviceConfig?.guideUrl} videoUrl={deviceConfig?.videoUrl} appStoreUrl={deviceConfig?.appStoreUrl} playStoreUrl={deviceConfig?.playStoreUrl} />
