@@ -15,13 +15,17 @@ import {
   Typography,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
+import { NotEnrolledNotice } from "@radar/shared/ui/refusal"
 
 interface NotEnrolledProps {
   studyId: string
   projects: { id: string; name: string }[]
+  /** false: a participant account ManagementPortal has not linked to a study yet. */
+  linked?: boolean
+  contact?: string
 }
 
-export function NotEnrolled({ studyId, projects }: NotEnrolledProps) {
+export function NotEnrolled({ studyId, projects, linked = true, contact }: NotEnrolledProps) {
   const router = useRouter()
 
   const handleLogout = async () => {
@@ -32,12 +36,16 @@ export function NotEnrolled({ studyId, projects }: NotEnrolledProps) {
   return (
     <Container maxWidth="sm" sx={{ py: 8 }}>
       <Stack spacing={3}>
-        <Alert severity="warning" variant="outlined">
-          <AlertTitle>Not enrolled in this study</AlertTitle>
-          Your account is not associated with the study{" "}
-          <strong>{studyId}</strong>. You may be signed into the wrong account,
-          or you have not yet enrolled in this study.
-        </Alert>
+        {linked ? (
+          <Alert severity="warning" variant="outlined">
+            <AlertTitle>Not enrolled in this study</AlertTitle>
+            Your account is not associated with the study{" "}
+            <strong>{studyId}</strong>. You may be signed into the wrong account,
+            or you have not yet enrolled in this study.
+          </Alert>
+        ) : (
+          <NotEnrolledNotice contact={contact} />
+        )}
 
         {projects.length > 0 && (
           <Box>
@@ -68,12 +76,14 @@ export function NotEnrolled({ studyId, projects }: NotEnrolledProps) {
           <Button variant="outlined" color="error" onClick={handleLogout}>
             Sign out
           </Button>
-          <Button
-            variant="outlined"
-            href={withBasePath(`/${studyId}/enrol`)}
-          >
-            Enrol in this study
-          </Button>
+          {linked && (
+            <Button
+              variant="outlined"
+              href={withBasePath(`/${studyId}/enrol`)}
+            >
+              Enrol in this study
+            </Button>
+          )}
         </Stack>
       </Stack>
     </Container>

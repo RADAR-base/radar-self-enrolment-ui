@@ -7,6 +7,9 @@ import React from 'react';
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { GetOauthToken } from '@/_ui/auth/oauthToken';
 import { NotEnrolled } from '@/_ui/auth/notEnrolled';
+import { UnavailableNotice } from '@radar/shared/ui/refusal';
+import { Box } from '@mui/material';
+import { studyContact } from '@/lib/study/contact';
 
 
 export async function generateMetadata(props: {params: Promise<{studyId: string}>}) {
@@ -51,6 +54,15 @@ export default async function StudyLayout(props: { params: Promise<{ studyId: st
   const loginUrl = withBasePath(`/auth/login?redirect_to=${encodeURIComponent(withBasePath(`/${params.studyId}/portal`))}`)
 
   const sessionResponse = await getSession()
+  // An outage is not "please sign in" (R80): say so, and let the participant retry.
+  if (sessionResponse.status === 503) {
+    const contact = studyContact(await new StudyProtocolRepository().getStudyProtocol(params.studyId))
+    return (
+      <Box sx={{ alignSelf: 'center', margin: 'auto', py: 8, px: 2, maxWidth: 600 }}>
+        <UnavailableNotice contact={contact} retryHref={withBasePath(`/${params.studyId}/portal`)} />
+      </Box>
+    )
+  }
   if (!sessionResponse.ok) { redirect(loginUrl) }
   const session = await sessionResponse.json()
 
@@ -62,7 +74,11 @@ export default async function StudyLayout(props: { params: Promise<{ studyId: st
     const projects = (session.projects ?? []).map(
       (p: any) => ({ id: p.id, name: p.name })
     )
-    return <NotEnrolled studyId={params.studyId} projects={projects} />
+    // A participant account that ManagementPortal has not linked yet has no study user id: it is
+    // enrolled already, so offering "Enrol in this study" again would be wrong.
+    const linked = !(session.schemaId === 'subject' && !session.userId)
+    const contact = studyContact(await new StudyProtocolRepository().getStudyProtocol(params.studyId))
+    return <NotEnrolled studyId={params.studyId} projects={projects} linked={linked} contact={contact} />
   }
 
   const cookieStore = await cookies()

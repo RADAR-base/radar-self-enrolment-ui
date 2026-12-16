@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Yup from '@/lib/armt/validation/yup'
 import { useFormik } from 'formik';
 import { Alert, Box, Button, Container, Divider, Stack } from '@mui/material';
-import { StudyClosedNotice } from '@radar/shared/ui/refusal';
+import { StudyClosedNotice, UnavailableNotice } from '@radar/shared/ui/refusal';
+import { studyContact } from '@/lib/study/contact';
 
 import { EnrolmentStudyInformation } from './information.component';
 import { EnrolmentEligibility } from './eligibility.component';
@@ -176,7 +177,10 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
   const [disabled, setDisabled] = React.useState(true)
   const [stepIdx, setStep] = React.useState(0)
   let [errorText, setErrorText] = useState<string>('');
-  let [closed, setClosed] = useState<boolean>(false);
+  // closed: the study refused enrolment (403); unavailable: the sign-in service did not answer (503).
+  let [refusal, setRefusal] = useState<'closed' | 'unavailable' | undefined>(undefined);
+  const closed = refusal === 'closed'
+  const contact = studyContact(studyProtocol)
   const contentRef = useRef<HTMLElement>(undefined)
 
   let additionalDefinition: ArmtDefinition | undefined;
@@ -264,21 +268,30 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
           }
           if (res.status == 403) {
             sendGAEvent('event', 'study_enrolment', {status: 'closed'})
-            setClosed(true)
+            setRefusal('closed')
             scrollToTop()
             return
           }
-          setClosed(false)
+          if (res.status == 503) {
+            setRefusal('unavailable')
+            scrollToTop()
+            return
+          }
+          setRefusal(undefined)
           if (res.status == 400) {
             sendGAEvent('event', 'study_enrolment', {status: 'submission_error'})
-            res.json().then(
+            return res.json().then(
               (data) => {
                 displayErrors(data)
                 scrollToTop()
               }
             )
           }
+          setErrorText('We could not create your account. Please try again.')
+          scrollToTop()
         }
+      ).catch(
+        () => { setRefusal('unavailable'); scrollToTop() }
       ).finally(
         () => formik.setSubmitting(false)
       )
@@ -417,7 +430,7 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
         <BackButton exit={stepIdx == 0} onClick={previousStep}/>
         <StepperProgress numSteps={steps.length} currentStep={stepIdx} />
         {((stepIdx+1) == steps.length) ? 
-          <SubmitButton disabled={disabled || formik.isSubmitting} onClick={formik.submitForm} /> : 
+          <SubmitButton disabled={disabled || formik.isSubmitting || closed} onClick={formik.submitForm} /> : 
           <NextButton disabled={disabled} onClick={nextStep} />
         }
       </Box>
@@ -435,8 +448,10 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
       <form onSubmit={formik.handleSubmit}>
         <Box display={'inline'} gap={2} margin={"auto"} aria-live="polite">
           {closed
-            ? <StudyClosedNotice />
-            : errorText && <Alert severity="error" role="none" sx={{ mb: 2 }}>{errorText}</Alert>}
+            ? <StudyClosedNotice contact={contact} studyHref={withBasePath(`/${studyProtocol.studyId}`)} />
+            : refusal === 'unavailable'
+              ? <UnavailableNotice contact={contact} role="none" />
+              : errorText && <Alert severity="error" role="none" sx={{ mb: 2 }}>{errorText}</Alert>}
           <Box  ref={contentRef}> 
            {stepContent[steps[stepIdx]]}
           </Box>

@@ -43,7 +43,7 @@ describe('login accept', () => {
     expect(res.status).toBe(403)
     const body = await res.json()
     expect(body.error.type).toBe('not_enrolled')
-    expect(body.error.content.message).toMatch(/not set up for this study yet/)
+    expect(body.error.content.message).toMatch(/not linked to this study yet/)
     expect(hydra).not.toHaveBeenCalled()
   })
 

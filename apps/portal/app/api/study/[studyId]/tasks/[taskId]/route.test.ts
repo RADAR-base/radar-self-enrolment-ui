@@ -13,7 +13,7 @@ const JSON_SAME = { 'content-type': 'application/json', 'sec-fetch-site': 'same-
 const call = (handler: typeof POST, headers: Record<string, string> = JSON_SAME) => handler(
   new NextRequest('http://portal/api/study/paprka/tasks/connect', { method: 'POST', headers, body: JSON.stringify({ fitbit: true }) }),
   { params: Promise.resolve({ studyId: 'paprka', taskId: 'connect' }) },
-)
+) as Promise<Response>
 
 beforeEach(() => {
   getSession.mockReset().mockImplementation(async () => Response.json({ userId: 'mp1' }))
