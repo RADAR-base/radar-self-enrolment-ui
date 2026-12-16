@@ -29,8 +29,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Only HTTPS allowed" }, { status: 403 })
   }
 
+  // Only the configured study-content repository (R66): anything else would be served inline from
+  // the portal's origin. new URL has already resolved dot segments; encoded separators are refused.
+  const repoPrefix = `/${GITHUB_CONFIG.ORGANIZATION_NAME}/${GITHUB_CONFIG.REPOSITORY_NAME}/`
+  if (!parsed.pathname.startsWith(repoPrefix) || /%2f|%5c|%2e/i.test(parsed.pathname) || parsed.username || parsed.password || parsed.port) {
+    return NextResponse.json({ error: "Repository not allowed" }, { status: 403 })
+  }
+
   try {
-    const response = await fetch(url)
+    const response = await fetch(parsed.href)
 
     if (!response.ok) {
       return NextResponse.json(

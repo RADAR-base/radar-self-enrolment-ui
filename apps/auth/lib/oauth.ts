@@ -20,7 +20,7 @@ import { participantSubject } from "./participant"
 // --- Session helpers --------------------------------------------------------
 
 const notEnrolled = () => NextResponse.json(
-  { error: { type: "not_enrolled", content: { message: "Your account is not set up for this study yet. Please contact the study team and we will help." } } },
+  { error: { type: "not_enrolled", content: { message: "Your account is not linked to this study yet. Please contact the study team." } } },
   { status: 403 },
 )
 
@@ -34,6 +34,11 @@ async function sessionSubject(): Promise<{ identity: KratosIdentity, subject: st
   const subject = participantSubject(identity)
   return subject ? { identity, subject } : notEnrolled()
 }
+
+const anotherUsersConsent = () => NextResponse.json(
+  { error: { type: "authentication", content: { message: "This consent request belongs to another user" } } },
+  { status: 403 },
+)
 
 const claimsRefused = () => NextResponse.json(
   { error: { type: "session", content: { message: "User session could not be converted into token, may not have required role" } } },
@@ -64,8 +69,14 @@ export async function handleConsentGet(request: NextRequest): Promise<Response> 
   if (!consentChallenge) {
     return NextResponse.json({ error: "No consent challenge provided" }, { status: 400 })
   }
+  // Only the user the consent request was issued to may read it (R66): it names the subject and client.
+  const session = await sessionSubject()
+  if (session instanceof Response) return session
   const resp = await getConsentRequest(consentChallenge)
-  return NextResponse.json(await resp.json(), { status: resp.status })
+  if (resp.status === 503) return unavailable()
+  const consent = await resp.json().catch(() => ({}))
+  if (resp.ok && consent?.subject !== session.subject) return anotherUsersConsent()
+  return NextResponse.json(consent, { status: resp.status })
 }
 
 export async function handleConsentPost(request: NextRequest): Promise<Response> {
@@ -90,10 +101,7 @@ export async function handleConsentPost(request: NextRequest): Promise<Response>
   const consent = await consentResp.json()
   // Only the user the consent request was issued to may answer it.
   if (consent.subject !== session.subject) {
-    return NextResponse.json(
-      { error: { type: "authentication", content: { message: "This consent request belongs to another user" } } },
-      { status: 403 },
-    )
+    return anotherUsersConsent()
   }
 
   if (consentAction !== "accept") {

@@ -36,14 +36,12 @@ interface Answers {
 export function parseAndEvalLogic(logic: string, answers: Answers): boolean {
     const parser = new Parser();
     parser.registerFunction('regex', (value: string, pattern: string) => {
-        console.log('regex func', value, pattern)
         if (typeof value !== 'string') return false;
         const regex = new RegExp(pattern); 
         return regex.test(value);
         });
     parser.registerFunction('substringEquals', (str: string, start: number, end: number, substr: string) => {
         if (typeof str !== 'string') return '';
-        console.log(str, start, end, str.substring(start, end), substr)
         return str.substring(start, end) == substr;
         }); 
     parser.registerFunction('substring', (str: string, start: number, end: number) => {

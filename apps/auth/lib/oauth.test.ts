@@ -8,7 +8,7 @@ const { whoAmI } = vi.hoisted(() => {
 vi.mock('./kratos', () => ({ whoAmI }))
 
 import { NextRequest } from 'next/server'
-import { authorizeForCurrentUser, handleConsentPost, handleLoginAccept } from './oauth'
+import { authorizeForCurrentUser, handleConsentGet, handleConsentPost, handleLoginAccept } from './oauth'
 
 const identity = (extra: any = {}) => ({
   id: 'k1', schema_id: 'subject', traits: { email: 'a@b.c', projects: [{ id: 'victim', userId: 'attacker' }] },
@@ -100,6 +100,28 @@ describe('consent', () => {
     expect(res.status).toBe(403)
     expect((await res.json()).error.type).toBe('not_enrolled')
     expect(hydra).not.toHaveBeenCalled()
+  })
+
+  test('reading a consent request needs the session it was issued to (R66, security M5)', async () => {
+    const read = () => handleConsentGet(new NextRequest('http://auth/api/oauth/consent?consent_challenge=c1'))
+    hydra.mockImplementation(async () => consentRequest())
+    expect((await read()).status).toBe(200)
+    hydra.mockImplementation(async () => consentRequest({ subject: 'someone-else' }))
+    const other = await read()
+    expect(other.status).toBe(403)
+    expect(JSON.stringify(await other.json())).not.toContain('someone-else')
+    hydra.mockClear()
+    whoAmI.mockImplementation(async () => new Response('{}', { status: 401 }))
+    expect((await read()).status).toBe(403)
+    expect(hydra).not.toHaveBeenCalled()
+  })
+
+  test('Hydra answering 500 is 503, never relayed (R80)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    hydra.mockImplementation(async () => new Response('{"error":"boom"}', { status: 500 }))
+    expect((await consent({ consentAction: 'accept', grantScope: [] })).status).toBe(503)
+    expect((await handleConsentGet(new NextRequest('http://auth/api/oauth/consent?consent_challenge=c1'))).status).toBe(503)
+    expect((await handleLoginAccept(post('/api/oauth/login/accept?login_challenge=a', {}))).status).toBe(503)
   })
 
   test('Hydra timing out is 503; Kratos unavailable is 503', async () => {

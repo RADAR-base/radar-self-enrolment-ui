@@ -22,9 +22,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
   const src = useMemo(() => {
     const resolvedUrl = resolveResourceUrl(fileUrl);
     const encodedFile = encodeURIComponent(resolvedUrl);
-    const allowedOrigins = encodeURIComponent(window.location.origin);
     const hash = viewerHash ? `#${viewerHash}` : "";
-    return `${viewerPath}?file=${encodedFile}&allowedorigins=${allowedOrigins}${hash}`;
+    return `${viewerPath}?file=${encodedFile}${hash}`;
   }, [fileUrl, viewerHash, viewerPath]);
 
 

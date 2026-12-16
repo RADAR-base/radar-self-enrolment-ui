@@ -6,7 +6,7 @@ const { getSession, makeRestSourceUser, getRestSourceAuthLink, mode } = vi.hoist
 vi.mock('@/lib/backend', () => ({ getSession }))
 vi.mock('@/lib/mode', () => ({ isDelegateMode: () => mode.delegate }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'tok' }) }) }))
-vi.mock('@/lib/connect/rsa/authorizer', () => ({ makeRestSourceUser, getRestSourceAuthLink }))
+vi.mock('@/lib/connect/rsa/authorizer', () => ({ makeRestSourceUser, getRestSourceAuthLink, RSA_UNAVAILABLE: Symbol.for('rsa-unavailable') }))
 
 import { NextRequest } from 'next/server'
 import { GET } from './route'
@@ -65,13 +65,18 @@ test('auth app unavailable is 503', async () => {
   expect((await GET(req())).status).toBe(503)
 })
 
-test('delegate mode: platform-backend unreachable is 503, with a deadline', async () => {
+test('delegate mode: /sources is not in project 1 (R55): 503 not_available, nothing fetched', async () => {
   mode.delegate = true
-  vi.stubEnv('PLATFORM_BACKEND_URL', 'http://backend')
-  const fetch = vi.fn().mockRejectedValue(new DOMException('t', 'TimeoutError'))
+  const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const res = await GET(req())
+  expect(res.status).toBe(503)
+  expect((await res.json()).error.type).toBe('not_available')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+test.each(['user', 'link'])('rest-source-auth unavailable (%s step) is 503, not 500 (R80)', async (step) => {
+  if (step === 'user') makeRestSourceUser.mockResolvedValue(Symbol.for('rsa-unavailable'))
+  else getRestSourceAuthLink.mockResolvedValue(Symbol.for('rsa-unavailable'))
   expect((await GET(req())).status).toBe(503)
-  expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
-  vi.unstubAllEnvs()
 })

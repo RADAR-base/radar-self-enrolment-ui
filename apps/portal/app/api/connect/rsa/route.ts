@@ -1,9 +1,10 @@
 import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { safeRedirectPath, withBasePath } from "@radar/shared/util/links"
-import { unavailable, upstreamFetch } from "@radar/shared/util/upstream"
+import { unavailable } from "@radar/shared/util/upstream"
 import { getSession } from "@/lib/backend"
-import { getRestSourceAuthLink, makeRestSourceUser } from "@/lib/connect/rsa/authorizer"
+import { getRestSourceAuthLink, makeRestSourceUser, RSA_UNAVAILABLE } from "@/lib/connect/rsa/authorizer"
+import { notAvailable } from "@/lib/backend.delegate"
 import { isDelegateMode } from "@/lib/mode"
 
 /** Same-origin path the provider returns the user to after authorising (see safeRedirectPath). */
@@ -14,49 +15,21 @@ function safeReturnPath(request: NextRequest, studyId: string, sourceType: strin
 
 async function authLinkDirect(token: string, userId: string, studyId: string, sourceType: string, returnTo: string) {
   const rsaUserId = await makeRestSourceUser(token, userId, studyId, sourceType)
+  if (rsaUserId === RSA_UNAVAILABLE) return unavailable()
   if (rsaUserId == null) {
     return new NextResponse('Could not create or get Rest Source Auth user', { status: 500 })
   }
   const authLink = await getRestSourceAuthLink(token, rsaUserId, returnTo)
+  if (authLink === RSA_UNAVAILABLE) return unavailable()
   if (!authLink) {
     return new NextResponse('Could not get authorization link', { status: 500 })
   }
   return NextResponse.redirect(new URL(authLink))
 }
 
-async function authLinkDelegate(token: string, userId: string, studyId: string, sourceType: string) {
-  const headers = {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`,
-  }
-  const basePath = `${process.env.PLATFORM_BACKEND_URL}/sources/projects/${encodeURIComponent(studyId)}/participants/${encodeURIComponent(userId)}/devices/${encodeURIComponent(sourceType)}`
-
-  const createRes = await upstreamFetch(basePath, { method: 'POST', headers })
-  if (createRes.status === 503) return unavailable()
-  if (!createRes.ok) {
-    console.error('Failed to create RSA user:', await createRes.text())
-    return new NextResponse('Could not create or get Rest Source Auth user', { status: 500 })
-  }
-  const device = await createRes.json()
-
-  const authRes = await upstreamFetch(`${basePath}/authorize`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ userId: device.id, sourceType: device.sourceType }),
-  })
-  if (authRes.status === 503) return unavailable()
-  if (!authRes.ok) {
-    console.error('Failed to get auth link:', await authRes.text())
-    return new NextResponse('Could not get authorization link', { status: 500 })
-  }
-  const { authUrl } = await authRes.json()
-  if (!authUrl) {
-    return new NextResponse('No authorization URL returned', { status: 500 })
-  }
-  return NextResponse.redirect(new URL(authUrl))
-}
-
 export async function GET(request: NextRequest) {
+  // platform-backend's /sources endpoints are not in project 1 (R55).
+  if (isDelegateMode()) return notAvailable()
   const sourceType = request.nextUrl.searchParams.get('device')
   if (!sourceType) {
     return new NextResponse('A device search parameter must be specified', { status: 400 })
@@ -82,7 +55,5 @@ export async function GET(request: NextRequest) {
     return new NextResponse('You are not a participant in this study', { status: 403 })
   }
 
-  return isDelegateMode()
-    ? authLinkDelegate(token.value, study.userId, studyId, sourceType)
-    : authLinkDirect(token.value, study.userId, studyId, sourceType, safeReturnPath(request, studyId, sourceType))
+  return authLinkDirect(token.value, study.userId, studyId, sourceType, safeReturnPath(request, studyId, sourceType))
 }
