@@ -1,0 +1,25 @@
+# Real Kratos v1.3.0 + Hydra v2.2.0 on Postgres (as deployed) for run.mjs (task 15b real-service tests).
+# Host ports 47170-47173; apps, stubs and proxies use 47174-47179 and OS-assigned ports. Postgres has no host port.
+name: kauth-t15b-test
+services:
+  pg:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: ory, POSTGRES_PASSWORD: ory, POSTGRES_DB: kratos }
+    volumes: ["./pg/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ory -d hydra || exit 1"], interval: 2s, timeout: 3s, retries: 30 }
+  kratos:
+    image: oryd/kratos:v1.3.0
+    entrypoint: ["sh", "-c", "kratos migrate sql -e --yes -c /etc/config/kratos/kratos.yml && exec kratos serve -c /etc/config/kratos/kratos.yml --dev"]
+    environment: { DSN: "postgres://ory:ory@pg:5432/kratos?sslmode=disable" }
+    depends_on: { pg: { condition: service_healthy } }
+    ports: ["127.0.0.1:47170:4433", "127.0.0.1:47171:4434"]
+    volumes: ["./kratos:/etc/config/kratos:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  hydra:
+    image: oryd/hydra:v2.2.0
+    entrypoint: ["sh", "-c", "hydra migrate sql -e --yes -c /etc/config/hydra/hydra.yml && exec hydra serve all --dev -c /etc/config/hydra/hydra.yml"]
+    environment: { DSN: "postgres://ory:ory@pg:5432/hydra?sslmode=disable" }
+    depends_on: { pg: { condition: service_healthy } }
+    ports: ["127.0.0.1:47172:4444", "127.0.0.1:47173:4445"]
+    volumes: ["./hydra:/etc/config/hydra:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]

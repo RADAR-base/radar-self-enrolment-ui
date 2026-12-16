@@ -1,0 +1,23 @@
+# dsn from env DSN (postgres)
+serve:
+  cookies:
+    same_site_mode: Lax
+urls:
+  self:
+    issuer: http://localhost:47172
+  login: http://localhost:47174/study/auth/oauth-login
+  consent: http://localhost:47174/study/auth/consent
+secrets:
+  system:
+    - youReallyNeedToChangeThis
+strategies:
+  access_token: jwt
+oauth2:
+  token_hook:
+    url: http://host.docker.internal:47174/study/api/token-hook
+    auth:
+      type: api_key
+      config:
+        in: header
+        name: Authorization
+        value: Bearer e2e-hook-key-0123456789
