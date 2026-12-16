@@ -16,7 +16,7 @@ async function getProtocolAndAuth(studyId: string) {
   if (!sessionResponse.ok) {
     return { error: NextResponse.json(
       {error: {type: 'authentication', content: {message: 'No user session'}}},
-      {status: 403},
+      {status: sessionResponse.status === 503 ? 503 : 403},
     )}
   }
   const session = await sessionResponse.json()

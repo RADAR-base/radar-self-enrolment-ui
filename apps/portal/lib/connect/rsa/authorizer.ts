@@ -1,4 +1,6 @@
 
+import { upstreamFetch } from "@radar/shared/util/upstream"
+
 const RSA_BACKEND_URL = process.env.RSA_BACKEND_URL
 const RSA_FRONTEND_URL = process.env.RSA_FRONTEND_URL
 
@@ -23,7 +25,7 @@ export async function makeRestSourceUser(
       startDate: startDate ?? new Date(2016, 6).toISOString(),
       endDate: endDate ?? new Date(2029, 0).toISOString()
     })
-    const response = await fetch(`${RSA_BACKEND_URL}/users`, {
+    const response = await upstreamFetch(`${RSA_BACKEND_URL}/users`, {
       method: "POST",
       headers: headers,
       body: body
@@ -53,7 +55,7 @@ export async function getRestSourceAuthLink(
   redirect_uri: string
 ): Promise<string | null> {
   try {
-    const response = await fetch(`${RSA_BACKEND_URL}/registrations`, {
+    const response = await upstreamFetch(`${RSA_BACKEND_URL}/registrations`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

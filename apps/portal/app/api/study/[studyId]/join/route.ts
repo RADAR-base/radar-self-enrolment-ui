@@ -2,6 +2,20 @@ import { NextRequest, NextResponse } from "next/server"
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { getProjectStatus, joinProject } from "@/lib/backend";
 
+type Declared = { [section: string]: string[] }
+
+/** Only the answers the study protocol declares, so callers cannot add other trait fields. */
+function declaredAnswers(traits: any, declared: Declared) {
+  const out: { [section: string]: { [id: string]: unknown } } = {}
+  for (const [section, ids] of Object.entries(declared)) {
+    const answers = traits?.[section]
+    if (answers && typeof answers === 'object') {
+      out[section] = Object.fromEntries(ids.filter((id) => Object.hasOwn(answers, id)).map((id) => [id, answers[id]]))
+    }
+  }
+  return out
+}
+
 type StudyJoinRequestBody = {
   email: string,
   password: string,
@@ -35,7 +49,13 @@ export async function POST(
     email,
     password,
     traits: {
-      ...traits,
+      ...declaredAnswers(traits, {
+        eligibility: protocol.enrolment.eligibility?.items?.map((i) => i.id) ?? [],
+        // signature/name/date are the signed-consent record the consent form always sends (the consent PDF reads them).
+        consent: [...protocol.enrolment.consent?.requiredItems ?? [], ...protocol.enrolment.consent?.optionalItems ?? []]
+          .map((i) => i.id).concat(['signature', 'first_name', 'last_name', 'date']),
+        additional: protocol.enrolment.additional?.items?.map((f) => f.field_name) ?? [],
+      }),
       id: studyId,
       name: protocol.name,
       version: protocol.enrolment.version,

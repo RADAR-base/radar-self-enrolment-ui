@@ -7,6 +7,7 @@
  * `userId` arguments (needed by platform-backend's URLs) are not used here.
  */
 import { cookies } from "next/headers"
+import { upstreamFetch } from "@radar/shared/util/upstream"
 import { setCookies } from "./cookies"
 import * as delegate from "./backend.delegate"
 
@@ -31,7 +32,7 @@ async function authInternal(
     Cookie: (await cookies()).getAll().map((c) => `${c.name}=${c.value}`).join("; "),
   }
   if (options.body !== undefined) headers["Content-Type"] = "application/json"
-  const res = await fetch(url, {
+  const res = await upstreamFetch(url, {
     method,
     cache: "no-store",
     headers,

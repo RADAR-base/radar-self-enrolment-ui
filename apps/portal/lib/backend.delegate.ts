@@ -1,4 +1,5 @@
 import { cookies } from "next/headers"
+import { upstreamFetch } from "@radar/shared/util/upstream"
 
 const BACKEND_URL = process.env.PLATFORM_BACKEND_URL
 
@@ -10,7 +11,7 @@ export async function backendGet(path: string, params?: URLSearchParams): Promis
   if (!BACKEND_URL) return new Response(null, { status: 503 })
   const url = new URL(BACKEND_URL + path)
   if (params) url.search = params.toString()
-  return fetch(url, {
+  return upstreamFetch(url, {
     cache: "no-store",
     headers: {
       accept: "application/json",
@@ -27,7 +28,7 @@ export async function backendPost(
   if (!BACKEND_URL) return new Response(null, { status: 503 })
   const url = new URL(BACKEND_URL + path)
   if (params) url.search = params.toString()
-  return fetch(url, {
+  return upstreamFetch(url, {
     method: "POST",
     cache: "no-store",
     headers: {
@@ -42,7 +43,7 @@ export async function backendPost(
 export async function backendDelete(path: string): Promise<Response> {
   if (!BACKEND_URL) return new Response(null, { status: 503 })
   const url = new URL(BACKEND_URL + path)
-  return fetch(url, {
+  return upstreamFetch(url, {
     method: "DELETE",
     cache: "no-store",
     headers: {
