@@ -27,3 +27,15 @@ test('registration without projects still forwards', async () => {
   expect(updateRegistrationFlow).toHaveBeenCalledOnce()
   expect(updateRegistrationFlow.mock.calls[0][1].traits).toEqual({ email: 'a@b.c' })
 })
+
+test.each([{ projects: [{ id: 'p1' }] }, { userId: 'victim' }])('registration with top-level %j is refused too (R83)', async (extra) => {
+  const res = await handleOry('POST', 'registration', new NextRequest('http://auth/api/ory/registration?flow=f1', {
+    method: 'POST', body: JSON.stringify({ email: 'a@b.c', password: 'p', csrf_token: 't', traits: {}, ...extra }),
+  }))
+  expect(res.status).toBe(400)
+  expect(updateRegistrationFlow).not.toHaveBeenCalled()
+})
+
+test('there is no GET that wipes CSRF cookies (security M2)', async () => {
+  expect((await handleOry('GET', 'clearCsrf', new NextRequest('http://auth/api/ory/clearCsrf'))).status).toBe(404)
+})

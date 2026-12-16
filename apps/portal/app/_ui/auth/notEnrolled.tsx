@@ -25,7 +25,7 @@ export function NotEnrolled({ studyId, projects }: NotEnrolledProps) {
   const router = useRouter()
 
   const handleLogout = async () => {
-    await fetch(withBasePath("/api/auth/logout"))
+    await fetch(withBasePath("/api/auth/logout"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
     router.push(withBasePath(`/auth/login?redirect_to=${encodeURIComponent(withBasePath(`/${studyId}/enrol`))}`))
   }
 

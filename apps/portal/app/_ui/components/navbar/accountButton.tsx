@@ -23,7 +23,7 @@ function LoggedInMenuItems({onClick}: LoggedInMenuItemsProps) {
         <MenuItem 
           onClick={() => {
             onClick && onClick()
-            fetch(withBasePath('/api/auth/logout')).then(
+            fetch(withBasePath('/api/auth/logout'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(
               () => {router.refresh()}
             )
         }}>

@@ -240,6 +240,7 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
       sendGAEvent('event', 'study_enrolment', {status: 'submitting'})
       fetch(withBasePath(`/api/study/${studyProtocol.studyId}/join`), {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       }).then(
         (res) => {

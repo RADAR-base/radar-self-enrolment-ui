@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { getProjectStatus, joinProject } from "@/lib/backend";
+import { rejectUnlessSameOriginJson } from "@radar/shared/util/sameOrigin";
+import { unavailable } from "@radar/shared/util/upstream";
 
 type Declared = { [section: string]: string[] }
 
@@ -27,13 +29,25 @@ export async function POST(
   { params }: { params: Promise<{ studyId: string }> }
 ) {
   const { studyId } = await params
+  const refused = rejectUnlessSameOriginJson(request)
+  if (refused) return refused
+
+  const body = await request.json().catch(() => null) as StudyJoinRequestBody | null
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({error: 'Invalid request body'}, {status: 400})
+  }
+  // Enrolment identity is the server's to set (spec §8): refuse, do not silently drop.
+  if ('projects' in body || 'userId' in body || (body.traits && typeof body.traits === 'object' && ('projects' in body.traits || 'userId' in body.traits))) {
+    return NextResponse.json({error: 'Study traits must not set projects or userId'}, {status: 400})
+  }
 
   const statusResponse = await getProjectStatus(studyId)
+  if (statusResponse.status === 503) return unavailable()
   if (!statusResponse.ok) {
     return NextResponse.json({error: 'No such project'}, {status: 404})
   }
   const projectStatus = await statusResponse.json()
-  if (!projectStatus.acceptingEnrolment) {
+  if (projectStatus.acceptingEnrolment !== true) {
     return NextResponse.json({error: 'Enrolment is closed for this study'}, {status: 403})
   }
 
@@ -43,7 +57,7 @@ export async function POST(
     return NextResponse.json({error: 'No such study'}, {status: 400})
   }
 
-  const { email, password, traits } = (await request.json()) as StudyJoinRequestBody
+  const { email, password, traits } = body
 
   const joinResponse = await joinProject(studyId, {
     email,

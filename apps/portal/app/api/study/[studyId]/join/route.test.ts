@@ -21,10 +21,11 @@ vi.mock('@/lib/study/protocol/repository', () => ({
 import { NextRequest } from 'next/server'
 import { POST } from './route'
 
-const call = (traits: any) => POST(
-  new NextRequest('http://portal/api/study/study1/join', { method: 'POST', body: JSON.stringify({ email: 'a@b.c', password: 'p', traits }) }),
+const post = (body: any, headers: Record<string, string> = { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }) => POST(
+  new NextRequest('http://portal/api/study/study1/join', { method: 'POST', headers, body: JSON.stringify(body) }),
   { params: Promise.resolve({ studyId: 'study1' }) },
 )
+const call = (traits: any) => post({ email: 'a@b.c', password: 'p', traits })
 const sent = () => joinProject.mock.calls[0][1].traits
 
 beforeEach(() => {
@@ -32,9 +33,48 @@ beforeEach(() => {
   getProjectStatus.mockReset().mockImplementation(async () => Response.json({ acceptingEnrolment: true }))
 })
 
-test('caller id, userId, name, version and projects never reach the auth app', async () => {
-  await call({ id: 'other', userId: 'victim', name: 'x', version: '0', projects: [{ id: 'p', userId: 'victim' }] })
+test('caller id, name and version are replaced by the server', async () => {
+  await call({ id: 'other', name: 'x', version: '0' })
   expect(sent()).toEqual({ id: 'study1', name: 'Study One', version: '3' })
+})
+
+test.each([
+  [{ email: 'a@b.c', password: 'p', traits: { projects: [{ id: 'p', userId: 'victim' }] } }],
+  [{ email: 'a@b.c', password: 'p', traits: { projects: [] } }],
+  [{ email: 'a@b.c', password: 'p', traits: { userId: 'victim' } }],
+  [{ email: 'a@b.c', password: 'p', traits: {}, projects: [{ id: 'p' }] }],
+  [{ email: 'a@b.c', password: 'p', traits: {}, userId: 'victim' }],
+])('a body that sets projects or userId is refused with 400 (spec §8, R83): %j', async (body) => {
+  const res = await post(body)
+  expect(res.status).toBe(400)
+  expect(joinProject).not.toHaveBeenCalled()
+})
+
+test.each([
+  [{ 'content-type': 'text/plain' }, 415],
+  [{ 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }, 403],
+  [{ 'content-type': 'application/json', origin: 'https://evil.example' }, 403],
+])('cross-site or non-JSON joins are refused (login CSRF, R65): %j', async (headers, status) => {
+  expect((await post({ email: 'a@b.c', password: 'p', traits: {} }, headers)).status).toBe(status)
+  expect(joinProject).not.toHaveBeenCalled()
+})
+
+test('acceptingEnrolment must be true, not merely truthy', async () => {
+  getProjectStatus.mockImplementation(async () => Response.json({ acceptingEnrolment: 'false' }))
+  expect((await call({})).status).toBe(403)
+  expect(joinProject).not.toHaveBeenCalled()
+})
+
+test('status lookup unavailable -> 503 (not "No such project"); not found -> 404', async () => {
+  getProjectStatus.mockImplementation(async () => new Response(null, { status: 503 }))
+  expect((await call({})).status).toBe(503)
+  getProjectStatus.mockImplementation(async () => new Response(null, { status: 404 }))
+  expect((await call({})).status).toBe(404)
+})
+
+test('auth app unavailable -> 503', async () => {
+  joinProject.mockImplementation(async () => new Response(null, { status: 503 }))
+  expect((await call({})).status).toBe(503)
 })
 
 test('only protocol-declared answers are sent', async () => {

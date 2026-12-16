@@ -16,7 +16,7 @@ export default async function Page(props: { params: Promise<{ studyId: string }>
   if (sessionResponse.ok) {redirect(withBasePath(`/${params.studyId}/portal`))}
 
   const projectResult = await getProjectStatus(params.studyId)
-  if (projectResult.status === 'not_found' || (projectResult.status === 'found' && !projectResult.data.acceptingEnrolment)) {
+  if (projectResult.status === 'not_found' || (projectResult.status === 'found' && projectResult.data.acceptingEnrolment !== true)) {
     return (
       <main>
         <Box sx={{ flexGrow: 1, margin: {xs: 0, sm: 2}}}

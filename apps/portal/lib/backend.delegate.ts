@@ -119,7 +119,3 @@ export async function authorize(client: string, scopes: string | null) {
   if (scopes) params.set("scopes", scopes)
   return backendPost("/oauth/authorize", null, params)
 }
-
-export async function logout() {
-  return backendPost("/auth/logout", {})
-}

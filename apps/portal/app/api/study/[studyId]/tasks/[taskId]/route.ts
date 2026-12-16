@@ -5,6 +5,12 @@ import { schemaFromDefinition } from "@/lib/armt/validation/parser";
 import fromRedcapDefinition from "@/lib/armt/definition/fromRedcapDefinition";
 import { getSession, getStudyTask, submitStudyTask } from "@/lib/backend";
 import { ActiveTaskResponse } from "@/lib/armt/response/response.interface";
+import { rejectUnlessSameOriginJson } from "@radar/shared/util/sameOrigin";
+import { unavailable } from "@radar/shared/util/upstream";
+
+const saveFailed = (resp: Response) => resp.status === 503
+  ? unavailable()
+  : NextResponse.json({error: {type: 'server', content: 'Failed to submit task'}}, {status: 500})
 
 async function getProtocolAndAuth(studyId: string) {
   const repository = new StudyProtocolRepository()
@@ -80,6 +86,8 @@ export async function POST(
   { params }: { params: Promise<{ studyId: string, taskId: string }> }
 ) {
   const { studyId, taskId } = await params
+  const refused = rejectUnlessSameOriginJson(request)
+  if (refused) return refused
   const ctx = await getProtocolAndAuth(studyId)
   if ('error' in ctx) return ctx.error
 
@@ -88,9 +96,7 @@ export async function POST(
   if (result instanceof NextResponse) return result
 
   const resp = await submitStudyTask(studyId, ctx.userId, taskId, result)
-  if (!resp.ok) {
-    return NextResponse.json({error: {type: 'server', content: 'Failed to submit task'}}, {status: 500})
-  }
+  if (!resp.ok) return saveFailed(resp)
   return new NextResponse(null, { status: 200 })
 }
 
@@ -99,10 +105,13 @@ export async function PUT(
   { params }: { params: Promise<{ studyId: string, taskId: string }> }
 ) {
   const { studyId, taskId } = await params
+  const refused = rejectUnlessSameOriginJson(request)
+  if (refused) return refused
   const ctx = await getProtocolAndAuth(studyId)
   if ('error' in ctx) return ctx.error
 
   const taskResponse = await getStudyTask(studyId, ctx.userId, taskId)
+  if (taskResponse.status === 503) return unavailable()
   const previousValues = taskResponse.ok ? (await taskResponse.json())?.answers ?? {} : {}
   const newValues = await request.json()
   const merged = { ...previousValues, ...newValues }
@@ -111,8 +120,6 @@ export async function PUT(
   if (result instanceof NextResponse) return result
 
   const resp = await submitStudyTask(studyId, ctx.userId, taskId, result)
-  if (!resp.ok) {
-    return NextResponse.json({error: {type: 'server', content: 'Failed to submit task'}}, {status: 500})
-  }
+  if (!resp.ok) return saveFailed(resp)
   return new NextResponse(null, { status: 200 })
 }

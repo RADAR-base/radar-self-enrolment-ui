@@ -50,7 +50,3 @@ export async function getParticipantConsent(projectId: string, userId: string): 
 export async function authorize(client: string, scopes: string | null): Promise<Response> {
   return impl().authorize(client, scopes)
 }
-
-export async function logout(): Promise<Response> {
-  return impl().logout()
-}
