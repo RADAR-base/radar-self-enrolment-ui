@@ -1,4 +1,5 @@
 "use server"
+import { upstreamFetch } from "@radar/shared/util/upstream"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
 
 const KRATOS_URL = process.env.KRATOS_URL
@@ -6,7 +7,7 @@ const KRATOS_URL = process.env.KRATOS_URL
 async function kratosGet(path: string, params?: URLSearchParams): Promise<Response> {
   const url = new URL(KRATOS_URL + path)
   if (params) url.search = params.toString()
-  const res = await fetch(url, {
+  const res = await upstreamFetch(url, {
     cache: "no-store",
     headers: {
       accept: "application/json",
@@ -20,7 +21,7 @@ async function kratosGet(path: string, params?: URLSearchParams): Promise<Respon
 async function kratosPost(path: string, body: any, params?: URLSearchParams): Promise<Response> {
   const url = new URL(KRATOS_URL + path)
   if (params) url.search = params.toString()
-  const res = await fetch(url, {
+  const res = await upstreamFetch(url, {
     method: "POST",
     cache: "no-store",
     headers: {

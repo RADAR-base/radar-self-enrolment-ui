@@ -5,6 +5,8 @@
  * Uses the Kratos admin API. Server-side only.
  */
 
+import { upstreamFetch } from "@radar/shared/util/upstream"
+
 type StudyStatus = "enrolled" | "active" | "complete"
 
 interface StudyRecord {
@@ -19,7 +21,7 @@ function adminUrl(kratosId: string): string {
 }
 
 async function readMetadataAdmin(kratosId: string): Promise<Record<string, any>> {
-  const res = await fetch(adminUrl(kratosId), { cache: "no-store", headers: { accept: "application/json" } })
+  const res = await upstreamFetch(adminUrl(kratosId), { cache: "no-store", headers: { accept: "application/json" } })
   if (!res.ok) throw new Error(`Failed to read identity ${kratosId}: ${res.status}`)
   return (await res.json()).metadata_admin ?? {}
 }
@@ -29,7 +31,7 @@ async function readMetadataAdmin(kratosId: string): Promise<Record<string, any>>
  * when its parents do not exist yet (e.g. a participant's first task).
  */
 async function writeMetadataAdmin(kratosId: string, metadataAdmin: Record<string, any>): Promise<void> {
-  const res = await fetch(adminUrl(kratosId), {
+  const res = await upstreamFetch(adminUrl(kratosId), {
     method: "PATCH",
     cache: "no-store",
     headers: { accept: "application/json", "Content-Type": "application/json" },

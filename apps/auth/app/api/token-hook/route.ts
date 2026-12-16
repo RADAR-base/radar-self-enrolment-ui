@@ -8,6 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server"
 import { timingSafeEqual } from "crypto"
+import { upstreamFetch } from "@radar/shared/util/upstream"
 import { buildClaims, clientCredentialsClaims, ClaimsError } from "@/lib/claims"
 
 function isAuthorized(request: NextRequest): boolean {
@@ -59,11 +60,14 @@ export async function POST(request: NextRequest) {
   try {
     const kratosAdminUrl = process.env.KRATOS_ADMIN_URL
     if (!kratosAdminUrl) throw new Error('KRATOS_ADMIN_URL must be configured')
-    const res = await fetch(`${kratosAdminUrl}/identities/${encodeURIComponent(kratosId)}`, { cache: 'no-store' })
+    const res = await upstreamFetch(`${kratosAdminUrl}/identities/${encodeURIComponent(kratosId)}`, { cache: 'no-store' })
     if (!res.ok) throw new Error(`Failed to fetch identity from Kratos: ${res.status}`)
     identity = await res.json()
+    // A deactivated account must not keep refreshing tokens.
+    if (identity?.state !== 'active') throw new Error('Identity is not active')
   } catch (e) {
-    console.error('Token hook: error getting identity from Kratos:', e)
+    // Ids only: never the payload, identity or headers.
+    console.error('Token hook: error getting identity from Kratos:', String(kratosId), e instanceof Error ? e.message : 'unknown error')
     return error(403, 'authentication', 'Error getting fresh user data from Kratos')
   }
 
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
     if (e instanceof ClaimsError) {
       return error(403, 'session', 'User session could not be converted into token, may not have required role')
     }
-    console.error('Token hook error:', e)
+    console.error('Token hook error:', e instanceof Error ? e.name : 'unknown error')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

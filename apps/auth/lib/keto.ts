@@ -1,6 +1,17 @@
 "use server"
+/**
+ * Keto read API. Fail-closed contract: an unconfigured, unreachable, slow (10 s) or failing Keto
+ * makes these functions throw; they never answer "no relationships" or "allowed" for an error, so
+ * a caller cannot mistake an outage for an empty permission set.
+ */
+import { upstreamFetch } from "@radar/shared/util/upstream"
 
 const KETO_READ_URL = process.env.KETO_READ_URL
+
+function ketoUrl(path: string): URL {
+  if (!KETO_READ_URL) throw new Error("KETO_READ_URL is not configured")
+  return new URL(KETO_READ_URL + path)
+}
 
 // Ory Keto relationship tuple
 export interface RelationTuple {
@@ -32,10 +43,6 @@ export async function listRelationships(params: {
   page_token?: string
   page_size?: number
 }): Promise<RelationshipPage> {
-  if (!KETO_READ_URL) {
-    return { relation_tuples: [] }
-  }
-
   const searchParams = new URLSearchParams()
   if (params.namespace) searchParams.set("namespace", params.namespace)
   searchParams.set("subject_id", params.subject_id)
@@ -44,17 +51,16 @@ export async function listRelationships(params: {
   if (params.page_token) searchParams.set("page_token", params.page_token)
   if (params.page_size) searchParams.set("page_size", String(params.page_size))
 
-  const url = new URL(KETO_READ_URL + "/relation-tuples")
+  const url = ketoUrl("/relation-tuples")
   url.search = searchParams.toString()
 
-  const res = await fetch(url, {
+  const res = await upstreamFetch(url, {
     cache: "no-store",
     headers: { accept: "application/json" },
   })
 
   if (!res.ok) {
-    console.error("Keto list relationships failed:", res.status, await res.text())
-    return { relation_tuples: [] }
+    throw new Error(`Keto list relationships failed: ${res.status}`)
   }
 
   return res.json()
@@ -91,8 +97,6 @@ export async function checkRelationship(params: {
   relation: string
   subject_id: string
 }): Promise<boolean> {
-  if (!KETO_READ_URL) return false
-
   const searchParams = new URLSearchParams({
     namespace: params.namespace,
     object: params.object,
@@ -100,15 +104,16 @@ export async function checkRelationship(params: {
     subject_id: params.subject_id,
   })
 
-  const url = new URL(KETO_READ_URL + "/check")
+  // The /openapi variant answers 200 with {allowed} for both outcomes, so any other status is an error.
+  const url = ketoUrl("/relation-tuples/check/openapi")
   url.search = searchParams.toString()
 
-  const res = await fetch(url, {
+  const res = await upstreamFetch(url, {
     cache: "no-store",
     headers: { accept: "application/json" },
   })
 
-  if (!res.ok) return false
+  if (!res.ok) throw new Error(`Keto check failed: ${res.status}`)
   const data = await res.json()
   return data.allowed === true
 }
