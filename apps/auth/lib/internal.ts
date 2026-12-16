@@ -8,7 +8,9 @@
  */
 import { timingSafeEqual } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
+import { unavailable } from "@radar/shared/util/upstream"
 import { whoAmI } from "./kratos"
+import { participantProjects, participantSubject } from "./participant"
 
 export const INTERNAL_KEY_HEADER = "x-internal-api-key"
 
@@ -34,13 +36,14 @@ export interface KratosIdentity {
   metadata_public?: any
 }
 
-/** The session owner's identity, or an error response if there is no session. */
+/** The session owner's identity, or an error response: 503 if Kratos is unavailable, else 403. */
 export async function sessionIdentity(): Promise<KratosIdentity | Response> {
   try {
     const res = await whoAmI()
     if (res.status === 200) {
       return (await res.json()).identity as KratosIdentity
     }
+    if (res.status === 503) return unavailable()
   } catch { /* fall through */ }
   return NextResponse.json(
     { error: { type: "authentication", content: { message: "No user session" } } },
@@ -48,12 +51,21 @@ export async function sessionIdentity(): Promise<KratosIdentity | Response> {
   )
 }
 
-/** Portal-facing session summary; same shape as platform-backend's /session. */
+/**
+ * Portal-facing session summary; same shape as platform-backend's /session. userId and the
+ * project list come from ManagementPortal's metadata_public; trait project names are display only.
+ */
 export function sessionSummary(identity: KratosIdentity) {
-  const projects = identity.traits?.projects ?? []
+  const userId = participantSubject(identity)
+  const names = new Map((identity.traits?.projects ?? []).map((p: any) => [p?.id, p?.name]))
+  const projects = userId === undefined ? [] : participantProjects(identity).map((id) => ({
+    id,
+    name: typeof names.get(id) === "string" ? names.get(id) : id,
+    userId,
+  }))
   return {
     kratosId: identity.id,
-    userId: projects[0]?.userId ?? identity.id,
+    userId,
     email: identity.traits?.email,
     schemaId: identity.schema_id,
     verified: (identity.verifiable_addresses ?? []).some((a) => a.verified === true),
@@ -61,8 +73,19 @@ export function sessionSummary(identity: KratosIdentity) {
   }
 }
 
-/** Wraps an /api/internal route handler with the shared-key check. */
+/**
+ * Wraps an /api/internal route handler with the shared-key check. A handler that throws (Kratos
+ * admin unreachable or failing) fails closed with 503.
+ */
 export function internal<C>(handler: (request: NextRequest, ctx: C) => Promise<Response>) {
-  return async (request: NextRequest, ctx: C): Promise<Response> =>
-    rejectUnlessInternal(request) ?? handler(request, ctx)
+  return async (request: NextRequest, ctx: C): Promise<Response> => {
+    const rejected = rejectUnlessInternal(request)
+    if (rejected) return rejected
+    try {
+      return await handler(request, ctx)
+    } catch (e) {
+      console.error("Internal API request failed:", e instanceof Error ? e.message : "unknown error")
+      return unavailable()
+    }
+  }
 }

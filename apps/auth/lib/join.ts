@@ -4,13 +4,17 @@
  * session cookie (passed on to the browser) and verification flow.
  */
 import { NextResponse } from "next/server"
+import { upstreamFetch } from "@radar/shared/util/upstream"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
 import { setStudyStatus } from "./studyRecords"
 
 export interface JoinRequest {
   email: string
   password: string
-  /** Study traits from the portal, including id, name and version of the study. */
+  /**
+   * Study traits from the portal (protocol-declared answers plus the study's name and version).
+   * The study id and study user id are always set here, never by the caller.
+   */
   traits: { id: string, [key: string]: unknown }
 }
 
@@ -42,9 +46,14 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
     return NextResponse.json({ error: "email and password are required" }, { status: 400 })
   }
 
+  const traits = request.traits
+  if (traits == null || typeof traits !== "object" || "projects" in traits || "userId" in traits) {
+    return NextResponse.json({ error: "Study traits must not set projects or userId" }, { status: 400 })
+  }
+
   const jar = new FlowCookies(await getCookieString())
 
-  const flowRes = await fetch(`${kratosUrl}/self-service/registration/browser`, {
+  const flowRes = await upstreamFetch(`${kratosUrl}/self-service/registration/browser`, {
     cache: "no-store",
     headers: { accept: "application/json", Cookie: jar.header() },
   })
@@ -58,7 +67,7 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
   // Study user ID for this participant; with platform-backend the backend allocates it.
   const userId = crypto.randomUUID()
 
-  const submitRes = await fetch(`${kratosUrl}/self-service/registration?flow=${encodeURIComponent(flow.id)}`, {
+  const submitRes = await upstreamFetch(`${kratosUrl}/self-service/registration?flow=${encodeURIComponent(flow.id)}`, {
     method: "POST",
     cache: "no-store",
     headers: { accept: "application/json", "Content-Type": "application/json", Cookie: jar.header() },
@@ -68,7 +77,7 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
       csrf_token: csrfToken,
       traits: {
         email: request.email,
-        projects: [{ ...request.traits, id: studyId, userId }],
+        projects: [{ ...traits, id: studyId, userId }],
       },
     }),
   })
@@ -82,7 +91,7 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
       await setStudyStatus(body.identity.id, studyId, "enrolled")
     } catch (e) {
       // Registration succeeded; a missing status is recoverable and must not fail enrolment.
-      console.error("Failed to record enrolment status:", e)
+      console.error("Failed to record enrolment status:", e instanceof Error ? e.message : "unknown error")
     }
   }
   return NextResponse.json(body, { status: submitRes.status })

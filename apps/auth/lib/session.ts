@@ -1,11 +1,13 @@
 "use server"
 import { whoAmI } from "./kratos"
+import { participantSubject } from "./participant"
 
 export type UserSession = {
   session: any
   identity: any
   kratosId: string
-  userId: string
+  /** Participants: metadata_public.mp_login (undefined until MP links the account); others: Kratos id. */
+  userId: string | undefined
   schemaId: string
 }
 
@@ -15,13 +17,12 @@ export async function getSession(): Promise<UserSession | null> {
 
   const session = await res.json()
   const identity = session.identity
-  const projects: any[] = identity?.traits?.projects ?? []
 
   return {
     session,
     identity,
     kratosId: identity.id,
-    userId: projects[0]?.userId ?? identity.id,
+    userId: participantSubject(identity),
     schemaId: identity.schema_id,
   }
 }

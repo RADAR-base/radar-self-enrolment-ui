@@ -57,6 +57,10 @@ const POST: Record<string, Handler> = {
   }),
   "registration": withFlow(async (flowId, req) => {
     const { email, password, traits, csrf_token } = await req.json()
+    // Study enrolment (projects, study user id) only happens through the join route.
+    if (traits?.projects !== undefined || traits?.userId !== undefined) {
+      return NextResponse.json({ error: "Use the study join route to enrol" }, { status: 400 })
+    }
     return kratos.updateRegistrationFlow(flowId, {
       method: "password",
       password,

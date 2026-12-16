@@ -2,6 +2,7 @@
  * Hydra admin API. Server-side only; never import from client code (no "use server",
  * so these admin calls cannot be exposed as server actions).
  */
+import { upstreamFetch } from '@radar/shared/util/upstream'
 import type { SessionClaims } from './claims'
 
 const HYDRA_ADMIN_URL = process.env.HYDRA_ADMIN_URL
@@ -16,7 +17,7 @@ function adminUrl(path: string, params: Record<string, string>): URL {
 }
 
 async function adminPut(path: string, params: Record<string, string>, body: unknown): Promise<Response> {
-  return fetch(adminUrl(path, params), {
+  return upstreamFetch(adminUrl(path, params), {
     method: 'PUT',
     cache: 'no-store',
     headers: { 'accept': 'application/json', 'Content-Type': 'application/json' },
@@ -25,7 +26,7 @@ async function adminPut(path: string, params: Record<string, string>, body: unkn
 }
 
 export async function getLoginRequest(loginChallenge: string): Promise<Response> {
-  return fetch(adminUrl('/oauth2/auth/requests/login', { login_challenge: loginChallenge }), {
+  return upstreamFetch(adminUrl('/oauth2/auth/requests/login', { login_challenge: loginChallenge }), {
     cache: 'no-store',
     headers: { 'accept': 'application/json' },
   })
@@ -36,7 +37,7 @@ export async function acceptLoginRequest(loginChallenge: string, subject: string
 }
 
 export async function getConsentRequest(consentChallenge: string): Promise<Response> {
-  return fetch(adminUrl('/oauth2/auth/requests/consent', { consent_challenge: consentChallenge }), {
+  return upstreamFetch(adminUrl('/oauth2/auth/requests/consent', { consent_challenge: consentChallenge }), {
     cache: 'no-store',
     headers: { 'accept': 'application/json' },
   })
