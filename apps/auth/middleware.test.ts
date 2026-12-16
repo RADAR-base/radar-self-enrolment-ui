@@ -25,3 +25,8 @@ test('public auth pages are rewritten; the internal API without a public prefix 
   expect((await call('/api/internal/session')).headers.get('x-middleware-next')).toBe('1')
   expect((await call('/study/auth/api/internals-are-not-this')).status).toBe(200)
 })
+
+test('middleware runs on prefetch requests too: they get the prefix rewrite, the CSP and the internal-API 404 (security M10)', async () => {
+  const { config } = await import('./middleware')
+  for (const m of config.matcher as any[]) expect(m.missing).toBeUndefined()
+})

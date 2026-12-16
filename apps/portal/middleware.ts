@@ -55,12 +55,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    {
-      source: "/((?!_next/static|_next/image).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
+    // No "missing: prefetch" exclusion: without middleware a prefetch skips the base-path rewrite.
+    { source: "/((?!_next/static|_next/image).*)" },
   ],
 }
