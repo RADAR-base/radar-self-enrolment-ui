@@ -28,9 +28,15 @@ async function readMetadataAdmin(kratosId: string): Promise<Record<string, any> 
   return (await res.json()).metadata_admin ?? null
 }
 
-// Kratos' PATCH reads the identity and writes the whole row back without a lock, so two overlapping
-// writers lose an update (R78). Writes from this process are queued per identity; writers elsewhere
-// (another replica, MP) are caught by the JSON-Patch "test" on the value we read, and we retry.
+// Kratos' PATCH reads the identity and writes the whole row back without a lock, and it refuses the
+// JSON-Patch "test" op (ory/x jsonx.ApplyJSONPatch allows add/remove/replace only), so there is no
+// compare-and-swap (R78). Instead:
+//  - writes from this process are queued per identity, so they never overlap;
+//  - each write patches only /metadata_admin/study/<id>, so Kratos applies it to the row it has just
+//    read and a writer of other fields (MP) is not clobbered by a stale copy of ours;
+//  - the record is read back, and the write redone if another replica's whole-row write replaced it.
+// shortcut: two replicas writing one participant's study record can still race between the
+// read-back and the other write; move study records to a store with transactions if that matters.
 const queues = new Map<string, Promise<unknown>>()
 function serialised<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const run = (queues.get(key) ?? Promise.resolve()).catch(() => {}).then(fn)
@@ -40,29 +46,32 @@ function serialised<T>(key: string, fn: () => Promise<T>): Promise<T> {
 }
 
 const MAX_ATTEMPTS = 5
+const pointer = (s: string) => s.replace(/~/g, "~0").replace(/\//g, "~1")
+// Postgres stores metadata as JSONB, which reorders keys: compare with sorted keys.
+const canonical = (v: unknown): string => JSON.stringify(v, (_k, x) =>
+  x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x)
 
 async function updateStudy(kratosId: string, studyId: string, update: (record: StudyRecord) => StudyRecord) {
   await serialised(kratosId, async () => {
+    let current = await readMetadataAdmin(kratosId)
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const current = await readMetadataAdmin(kratosId)
-      const studies = current?.study ?? {}
-      const next = { ...current, study: { ...studies, [studyId]: update(studies[studyId] ?? {}) } }
-      // Replaces metadata_admin as a whole: a JSON-Patch "add" at a nested path fails when its
-      // parents do not exist yet (e.g. a participant's first task).
+      const next = update(current?.study?.[studyId] ?? {})
+      // A nested "add" fails when its parents are missing, so the first write creates them.
+      const op = !current ? { op: "add", path: "/metadata_admin", value: { study: { [studyId]: next } } }
+        : !current.study ? { op: "add", path: "/metadata_admin/study", value: { [studyId]: next } }
+        : { op: "add", path: `/metadata_admin/study/${pointer(studyId)}`, value: next }
       const res = await upstreamFetch(adminUrl(kratosId), {
         method: "PATCH",
         cache: "no-store",
         headers: { accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify([
-          { op: "test", path: "/metadata_admin", value: current },
-          { op: "add", path: "/metadata_admin", value: next },
-        ]),
+        body: JSON.stringify([op]),
       })
-      if (res.ok) return
-      // Kratos answers 400 when the "test" fails: someone else wrote first. Ids and status only in errors.
-      if (res.status !== 400) throw new Error(`Failed to update identity ${kratosId}: ${res.status}`)
+      // Ids and status only in errors: Kratos' body can echo traits (R66).
+      if (!res.ok) throw new Error(`Failed to update identity ${kratosId}: ${res.status}`)
+      current = await readMetadataAdmin(kratosId)
+      if (canonical(current?.study?.[studyId]) === canonical(next)) return
     }
-    throw new Error(`Failed to update identity ${kratosId}: still conflicting after ${MAX_ATTEMPTS} attempts`)
+    throw new Error(`Failed to update identity ${kratosId}: overwritten ${MAX_ATTEMPTS} times`)
   })
 }
 
