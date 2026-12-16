@@ -14,7 +14,7 @@
     "dev:portal": "npm -w @radar/portal run dev",
     "build:auth": "npm -w @radar/auth run build",
     "build:portal": "npm -w @radar/portal run build",
-    "test": "node --test \"apps/*/lib/**/*.test.ts\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@emotion/cache": "^11.13.1",
@@ -56,7 +56,8 @@
     "@types/react-slick": "^0.23.13",
     "eslint": "^8",
     "eslint-config-next": "15.5.4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "@types/react": "19.2.0",
