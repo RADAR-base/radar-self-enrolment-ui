@@ -1,0 +1,19 @@
+# Real Kratos v1.3.0 + Hydra v2.2.0 for run.mjs. Ports 47150-47153 (47154-47159: stub and apps).
+name: kauth-t15b-impl
+services:
+  kratos:
+    image: oryd/kratos:v1.3.0
+    command: serve -c /etc/config/kratos/kratos.yml --dev
+    ports: ["127.0.0.1:47150:4433", "127.0.0.1:47151:4434"]
+    volumes: ["./kratos:/etc/config/kratos:ro"]
+  hydra:
+    image: oryd/hydra:v2.2.0
+    command: serve all --dev
+    ports: ["127.0.0.1:47152:4444", "127.0.0.1:47153:4445"]
+    environment:
+      DSN: memory
+      URLS_SELF_ISSUER: http://localhost:47152
+      URLS_CONSENT: http://localhost:47155/study/auth/consent
+      URLS_LOGIN: http://localhost:47155/study/auth/oauth-login
+      SECRETS_SYSTEM: youReallyNeedToChangeThis
+      STRATEGIES_ACCESS_TOKEN: jwt
