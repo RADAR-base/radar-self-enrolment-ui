@@ -1,4 +1,3 @@
-"use server"
 import { Box, Container } from '@mui/material';
 import { RadarCard } from '@radar/shared/ui/card';
 import LoginComponent from '@/app/_components/login';

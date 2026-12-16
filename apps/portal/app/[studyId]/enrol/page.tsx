@@ -1,4 +1,3 @@
-"use server"
 import { Suspense } from 'react';
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { RadarCard } from '@radar/shared/ui/card';

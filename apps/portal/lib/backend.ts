@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 /**
  * Accounts, tokens and study records, routed by BACKEND_MODE (see ./mode.ts):
  *  - direct:   ./backend.direct.ts   (auth app internal API -> Ory)

@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 import { upstreamFetch } from "@radar/shared/util/upstream"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
 

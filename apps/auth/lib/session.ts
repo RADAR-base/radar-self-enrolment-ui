@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 import { whoAmI } from "./kratos"
 import { participantSubject } from "./participant"
 

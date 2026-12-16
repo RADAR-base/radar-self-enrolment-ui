@@ -1,4 +1,3 @@
-"use server";
 import { HealthKitPage } from '@/_ui/components/device_connect/appleHealth';
 import { FitbitPage } from '@/_ui/components/device_connect/fitbit';
 import { GoogleHealthPage } from '@/_ui/components/device_connect/googleHealth';

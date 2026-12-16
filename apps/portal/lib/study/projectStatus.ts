@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 import { getProjectStatus as backendGetProjectStatus } from "@/lib/backend"
 
 export interface ProjectStatus {

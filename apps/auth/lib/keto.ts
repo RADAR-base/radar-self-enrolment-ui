@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 /**
  * Keto read API. Fail-closed contract: an unconfigured, unreachable, slow (10 s) or failing Keto
  * makes these functions throw; they never answer "no relationships" or "allowed" for an error, so
@@ -78,13 +78,14 @@ export async function listAllRelationships(params: {
   const all: RelationTuple[] = []
   let pageToken: string | undefined
 
-  do {
+  // 50 pages of 100 is far beyond one subject's tuples; more means Keto is misbehaving: fail closed.
+  for (let pages = 0; pages < 50; pages++) {
     const page = await listRelationships({ ...params, page_token: pageToken, page_size: 100 })
     all.push(...page.relation_tuples)
     pageToken = page.next_page_token
-  } while (pageToken)
-
-  return all
+    if (!pageToken) return all
+  }
+  throw new Error("Keto list relationships: too many pages")
 }
 
 /**

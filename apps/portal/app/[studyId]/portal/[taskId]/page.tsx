@@ -1,4 +1,3 @@
-"use server"
 import { Box, Container } from '@mui/material';
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { ArmtDefinitionRepository } from '@/lib/armt/repository/repository';

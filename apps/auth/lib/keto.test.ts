@@ -43,3 +43,11 @@ test('a check that Keto denies is false; allowed is true; calls carry a deadline
   expect(String(fetch.mock.calls[0][0])).toContain('/relation-tuples/check/openapi?')
   for (const call of fetch.mock.calls) expect(call[1].signal).toBeInstanceOf(AbortSignal)
 })
+
+test('a Keto that keeps returning a next_page_token is cut off (fails closed, no endless loop)', async () => {
+  const fetch = vi.fn().mockImplementation(async () => Response.json({ relation_tuples: [], next_page_token: 'again' }))
+  vi.stubGlobal('fetch', fetch)
+  const keto = await load('http://keto')
+  await expect(keto.listAllRelationships({ subject_id: 'u1' })).rejects.toThrow(/pages/)
+  expect(fetch.mock.calls.length).toBeLessThanOrEqual(100)
+})
