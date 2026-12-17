@@ -14,6 +14,10 @@ export async function POST(request: NextRequest) {
   if (flowId == null) {
     return NextResponse.json({error: 'No flow (flow id) param provided'}, {status: 400})
   }
+  // Projects link an account to a participant: only the study join route may set them.
+  if (traits?.projects !== undefined) {
+    return NextResponse.json({error: 'Projects cannot be set at registration'}, {status: 400})
+  }
   const data = {
     method: 'password',
     password: password,

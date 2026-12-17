@@ -46,10 +46,10 @@ export async function POST(
       email: email,
       projects: [
         {
+          ...traits,
           id: studyId,
           name: protocol.name,
           userId: crypto.randomUUID(),
-          ...traits,
           version: protocol.enrolment.version      
         }
       ]
