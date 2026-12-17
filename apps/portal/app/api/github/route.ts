@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { GITHUB_CONFIG } from "@/lib/github/config/github-config"
+import { UPSTREAM_TIMEOUT_MS } from "@radar/shared/util/upstream"
 
 const ALLOWED_HOSTS = new Set([
   "raw.githubusercontent.com",
@@ -37,7 +38,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const response = await fetch(parsed.href)
+    // Plain fetch with the shared deadline: upstreamFetch would turn a GitHub 5xx into our 503.
+    const response = await fetch(parsed.href, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
 
     if (!response.ok) {
       return NextResponse.json(

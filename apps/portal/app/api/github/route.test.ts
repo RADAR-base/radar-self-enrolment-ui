@@ -22,3 +22,17 @@ test('a file in the configured repository is proxied', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('pdf', { headers: { 'content-type': 'application/pdf' } })))
   expect((await get('https://raw.githubusercontent.com/RADAR-base/radar-self-enrolment-definitions/main/paprka/pis.pdf')).status).toBe(200)
 })
+
+const OK_URL = 'https://raw.githubusercontent.com/RADAR-base/radar-self-enrolment-definitions/main/paprka/pis.pdf'
+
+test('the upstream call has a deadline', async () => {
+  const fetch = vi.fn(async () => new Response('pdf'))
+  vi.stubGlobal('fetch', fetch)
+  await get(OK_URL)
+  expect((fetch.mock.calls[0] as any)[1].signal).toBeInstanceOf(AbortSignal)
+})
+
+test('a timeout answers 502 instead of hanging', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('t', 'TimeoutError') }))
+  expect((await get(OK_URL)).status).toBe(502)
+})
