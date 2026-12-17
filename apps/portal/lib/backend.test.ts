@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [{ name: 'ory_session', value: 's' }], set: () => {} }) }))
 
@@ -54,4 +54,19 @@ test.each(['..', '.', '%2e%2e', 'a/../../admin', 'a\\b'])('delegate project stat
   const res = await backend.getProjectStatus(decodeURIComponent(id))
   for (const call of fetch.mock.calls) expect(new URL(String(call[0])).pathname).toMatch(/^\/base\/projects\/[^/]+\/status$/)
   if (fetch.mock.calls.length === 0) expect(res.status).toBe(404)
+})
+
+describe('direct mode without PLATFORM_BACKEND_URL fails closed', () => {
+  const status = async () => { vi.stubEnv('PLATFORM_BACKEND_URL', ''); return (await (await import('./backend')).getProjectStatus('s1')).json() }
+
+  test.each([undefined, '', 'TRUE', '1'])('ALLOW_ENROLMENT_WITHOUT_STATUS=%j -> closed', async (v) => {
+    if (v !== undefined) vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', v)
+    expect((await status()).acceptingEnrolment).toBe(false)
+  })
+
+  test('exact true opens it, with no backend call', async () => {
+    vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', 'true')
+    expect((await status()).acceptingEnrolment).toBe(true)
+    expect(fetch).not.toHaveBeenCalled()
+  })
 })

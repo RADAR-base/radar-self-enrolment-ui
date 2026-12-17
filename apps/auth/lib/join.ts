@@ -5,7 +5,7 @@
  */
 import { NextResponse } from "next/server"
 import { unavailable, upstreamFetch } from "@radar/shared/util/upstream"
-import { fetchProjectStatus } from "@radar/shared/util/projectStatus"
+import { enrolmentOpenWithoutStatus, fetchProjectStatus } from "@radar/shared/util/projectStatus"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
 import { recordEnrolment } from "./studyRecords"
 
@@ -42,11 +42,12 @@ class FlowCookies {
 
 /**
  * The same enrolment gate as the portal's public join (R82), so a holder of the internal key cannot
- * join a closed study. Without PLATFORM_BACKEND_URL every study is open, as in the portal.
+ * join a closed study. Without PLATFORM_BACKEND_URL enrolment is closed (503) unless
+ * ALLOW_ENROLMENT_WITHOUT_STATUS is exactly `true`, as in the portal.
  */
 async function enrolmentRefused(studyId: string): Promise<Response | null> {
   const backend = process.env.PLATFORM_BACKEND_URL
-  if (!backend) return null
+  if (!backend) return enrolmentOpenWithoutStatus() ? null : unavailable()
   const res = await fetchProjectStatus(backend, studyId)
   if (res.status === 503) return unavailable()
   if (!res.ok) return NextResponse.json({ error: "No such project" }, { status: 404 })

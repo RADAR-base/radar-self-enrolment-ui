@@ -33,12 +33,12 @@ const waitFor = async (url) => {
 const next = (app, port, env) => start('npx', ['next', 'start', '-p', String(port)], { NODE_ENV: 'production', ...env }, path.join(root, 'apps', app))
 const authEnv = (kratos) => ({
   BASEPATH: 'study', KRATOS_URL: kratos, KRATOS_ADMIN_URL: KA, HYDRA_ADMIN_URL: HA, HYDRA_PUBLIC_URL: HP,
-  INTERNAL_API_KEY: KEY, TOKEN_HOOK_API_KEY: HOOK_KEY,
+  INTERNAL_API_KEY: KEY, TOKEN_HOOK_API_KEY: HOOK_KEY, ALLOW_ENROLMENT_WITHOUT_STATUS: 'true',
 })
 const portalEnv = (mode) => ({
   BASEPATH: 'study', BACKEND_MODE: mode, AUTH_INTERNAL_URL: AUTH_DIRECT, INTERNAL_API_KEY: KEY,
   STUDY_DEFINITION_REPOSITORY: 'LOCAL', RSA_BACKEND_URL: STUB, RSA_FRONTEND_URL: 'http://rsa.example',
-  ...(mode === 'delegate' ? { PLATFORM_BACKEND_URL: STUB } : {}),
+  ...(mode === 'delegate' ? { PLATFORM_BACKEND_URL: STUB } : { ALLOW_ENROLMENT_WITHOUT_STATUS: 'true' }),
 })
 
 const results = []

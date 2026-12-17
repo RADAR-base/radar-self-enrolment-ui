@@ -7,6 +7,7 @@
  * `userId` arguments (needed by platform-backend's URLs) are not used here.
  */
 import { cookies } from "next/headers"
+import { enrolmentOpenWithoutStatus } from "@radar/shared/util/projectStatus"
 import { upstreamFetch } from "@radar/shared/util/upstream"
 import { setCookies } from "./cookies"
 import * as delegate from "./backend.delegate"
@@ -66,12 +67,13 @@ export async function submitStudyTask(projectId: string, _userId: string, taskId
   return authInternal("PUT", studyPath(projectId, `/tasks/${encodeURIComponent(taskId)}`), { body })
 }
 
-/** Uses platform-backend when configured; otherwise every study accepts enrolment. */
+/** Uses platform-backend when configured; otherwise enrolment is closed
+ * unless ALLOW_ENROLMENT_WITHOUT_STATUS is exactly `true`. */
 export async function getProjectStatus(projectId: string) {
   if (process.env.PLATFORM_BACKEND_URL) {
     return delegate.getProjectStatus(projectId)
   }
-  return Response.json({ projectName: projectId, acceptingEnrolment: true, tags: [] })
+  return Response.json({ projectName: projectId, acceptingEnrolment: enrolmentOpenWithoutStatus(), tags: [] })
 }
 
 export async function joinProject(

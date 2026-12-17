@@ -18,6 +18,7 @@ const submitted = () => JSON.parse(submitCall()[1].body).traits
 
 beforeEach(() => {
   vi.unstubAllEnvs()
+  vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', 'true') // the other tests are not about the gate
   fetch.mockReset().mockImplementation(async (url: string) =>
     String(url).includes('/browser') ? flow() : new Response(JSON.stringify({ identity: { id: 'k1' } })))
   vi.stubGlobal('fetch', fetch)
@@ -71,6 +72,31 @@ describe('enrolment gate (R82): the internal join refuses what the public join r
     expect((await join({ id: 'study1' })).status).toBe(200)
     expect(String(fetch.mock.calls[0][0])).toBe('http://backend/projects/study1/status')
     expect((await joinStudy('..', { email: 'a@b.c', password: 'p', traits: { id: '..' } })).status).toBe(404)
+  })
+})
+
+describe('enrolment gate without PLATFORM_BACKEND_URL fails closed', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', undefined as any)
+  })
+
+  test.each([undefined, '', 'TRUE', '1', 'yes'])('ALLOW_ENROLMENT_WITHOUT_STATUS=%j -> 503, Kratos never called', async (v) => {
+    if (v !== undefined) vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', v)
+    expect((await join({ id: 'study1' })).status).toBe(503)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('only the exact value true opens it', async () => {
+    vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', 'true')
+    expect((await join({ id: 'study1' })).status).toBe(200)
+  })
+
+  test('with PLATFORM_BACKEND_URL set the variable is ignored', async () => {
+    vi.stubEnv('PLATFORM_BACKEND_URL', 'http://backend')
+    vi.stubEnv('ALLOW_ENROLMENT_WITHOUT_STATUS', 'true')
+    fetch.mockImplementation(async () => Response.json({ acceptingEnrolment: false }))
+    expect((await join({ id: 'study1' })).status).toBe(403)
   })
 })
 

@@ -1,5 +1,10 @@
 import { upstreamFetch } from './upstream'
 
+/** Without PLATFORM_BACKEND_URL enrolment is closed unless this variable is exactly `true`. */
+export function enrolmentOpenWithoutStatus(): boolean {
+  return process.env.ALLOW_ENROLMENT_WITHOUT_STATUS === 'true'
+}
+
 /**
  * GET <base>/projects/<id>/status on platform-backend: the enrolment gate both apps use (R82). The id
  * is one encoded segment; dot segments and separators are refused (404) and the resolved URL must stay
