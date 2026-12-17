@@ -3,7 +3,7 @@
  *
  * Claims come from buildClaims (./claims), the same builder the token hook uses,
  * so tokens look the same with or without the hook. Its permission source is
- * Kratos metadata for now; Keto (./keto) replaces it behind the same function.
+ * Kratos metadata.
  */
 import { NextRequest, NextResponse } from "next/server"
 import { unavailable, upstreamFetch } from "@radar/shared/util/upstream"
