@@ -1,4 +1,3 @@
-"use server"
 import { Box, Container } from '@mui/material';
 import { DevicesPanel } from '@/_ui/portal/devicesPanel';
 import { getSession, getStudyTask } from '@/lib/backend';

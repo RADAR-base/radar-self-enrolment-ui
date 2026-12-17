@@ -1,4 +1,3 @@
-"use server"
 import { TaskPanel } from '@/_ui/portal/taskPanel';
 import { ArmtStatus } from '@/lib/study/tasks/types';
 import { getSession } from '@/lib/backend';

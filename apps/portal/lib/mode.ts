@@ -7,8 +7,8 @@
  *  - `delegate`: through platform-backend (PLATFORM_BACKEND_URL).
  *
  * In direct mode PLATFORM_BACKEND_URL is optional: if set, it is used only for the
- * project-status check (whether a study accepts enrolment); otherwise every study
- * is open.
+ * project-status check (whether a study accepts enrolment); without it enrolment is
+ * closed unless ALLOW_ENROLMENT_WITHOUT_STATUS=true.
  */
 export type BackendMode = "direct" | "delegate"
 
@@ -38,6 +38,9 @@ export function validateBackendConfig(): void {
   const mode = backendMode()
   console.log(`[backend] mode=${mode}` +
     (mode === "direct" && process.env.PLATFORM_BACKEND_URL ? " (project status via platform-backend)" : ""))
+  if (mode === "direct" && !process.env.PLATFORM_BACKEND_URL && process.env.ALLOW_ENROLMENT_WITHOUT_STATUS !== "true") {
+    console.warn("[backend] PLATFORM_BACKEND_URL and ALLOW_ENROLMENT_WITHOUT_STATUS=true are both unset: enrolment is closed for every study")
+  }
   const missing = REQUIRED_ENV[mode].filter((name) => !process.env[name])
   if (missing.length > 0) {
     console.warn(`[backend] mode=${mode} but these variables are not set: ${missing.join(", ")}`)

@@ -2,7 +2,7 @@ import { completeVerificationFlow, createVerificationFlow, getVerificationFlow, 
 import { getCsrfToken } from "@radar/shared/auth/util"
 import { VerificationComponent } from "@/app/_components/verification"
 import { Container, Box } from "@mui/material"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { OrySession } from "@radar/shared/auth/types"
 import { redirect } from "next/navigation"
 import { withBasePath } from "@radar/shared/util/links"
@@ -41,7 +41,9 @@ export default async function Page({
         const resp = await createVerificationFlow()
         flow = await resp.json() as IOryVerificationFlow
         let userEmail = userSession.identity.traits.email
-        if (userEmail) {
+        // A cross-site link must not be able to send verification emails on every visit (security M2).
+        const crossSite = (await headers()).get('sec-fetch-site') === 'cross-site'
+        if (userEmail && !crossSite) {
           const resp2 = await completeVerificationFlow(flow.id, {email: userEmail, csrf_token: getCsrfToken(flow), method: 'code'})
           if (resp2.ok) {
             flow = await resp2.json() as IOryVerificationFlow

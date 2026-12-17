@@ -30,3 +30,27 @@ export function withBasePath(path: string): string {
   }
   return path
 }
+
+const REDIRECT_BASE = 'http://redirect.invalid'
+const UNSAFE = /[\x00-\x20\x7f\\]/
+
+/**
+ * A redirect target taken from a request (redirect_to, return_to, redirect_uri) if it is a
+ * same-origin path, else the fallback. Browsers strip tab/newline/CR inside URLs ("/\t/evil"
+ * becomes "//evil"), so whitespace, control characters and backslashes, raw or percent-encoded,
+ * are refused; the value must resolve to our own origin, and dot segments must not normalise
+ * to a protocol-relative "//host".
+ */
+export function safeRedirectPath(value: string | undefined | null, fallback: string): string {
+  if (!value || !value.startsWith('/')) return fallback
+  try {
+    if (UNSAFE.test(value) || UNSAFE.test(decodeURIComponent(value))) return fallback
+    if (/^\/\//.test(decodeURIComponent(value))) return fallback
+    const url = new URL(value, REDIRECT_BASE)
+    if (url.origin !== REDIRECT_BASE) return fallback
+    if (/^\/[/\\]/.test(url.pathname)) return fallback
+    return url.pathname + url.search + url.hash
+  } catch {
+    return fallback
+  }
+}

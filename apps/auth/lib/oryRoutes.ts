@@ -41,13 +41,6 @@ const GET: Record<string, Handler> = {
     return kratos.updateLogoutFlow(logoutToken)
   },
   "whoAmI": async () => kratos.whoAmI(),
-  "clearCsrf": async () => {
-    const jar = await cookies()
-    for (const { name } of jar.getAll()) {
-      if (name.includes("csrf") || name.includes("hydra")) jar.delete(name)
-    }
-    return new NextResponse("ok")
-  },
 }
 
 const POST: Record<string, Handler> = {
@@ -56,7 +49,12 @@ const POST: Record<string, Handler> = {
     return kratos.submitLoginFlow(email, password, csrf_token, flowId)
   }),
   "registration": withFlow(async (flowId, req) => {
-    const { email, password, traits, csrf_token } = await req.json()
+    const body = await req.json()
+    const { email, password, traits, csrf_token } = body
+    // Study enrolment (projects, study user id) only happens through the join route (spec §8, R83).
+    if (traits?.projects !== undefined || traits?.userId !== undefined || body?.projects !== undefined || body?.userId !== undefined) {
+      return NextResponse.json({ error: "Use the study join route to enrol" }, { status: 400 })
+    }
     return kratos.updateRegistrationFlow(flowId, {
       method: "password",
       password,

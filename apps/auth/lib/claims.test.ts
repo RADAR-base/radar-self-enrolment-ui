@@ -1,5 +1,5 @@
-// Run with `npm test` (Node's built-in test runner; Node >= 22.18 runs .ts directly).
-import { test } from 'node:test'
+// Run with `npm test` (Vitest).
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

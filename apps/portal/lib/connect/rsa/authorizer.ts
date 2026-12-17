@@ -1,6 +1,17 @@
+import { upstreamFetch } from "@radar/shared/util/upstream"
 
 const RSA_BACKEND_URL = process.env.RSA_BACKEND_URL
 const RSA_FRONTEND_URL = process.env.RSA_FRONTEND_URL
+
+/** rest-source-auth is down, hung or failing (R80): the route answers 503. */
+export const RSA_UNAVAILABLE: unique symbol = Symbol.for('rsa-unavailable') as any
+type Result = string | null | typeof RSA_UNAVAILABLE
+
+/** Logs the step and status only: rest-source-auth bodies can carry participant data (R66). */
+const failed = (step: string, status: number): Result => {
+  console.error(`rest-source-auth ${step} failed: HTTP ${status}`)
+  return status === 503 ? RSA_UNAVAILABLE : null
+}
 
 export async function makeRestSourceUser(
   accessToken: string,
@@ -9,41 +20,25 @@ export async function makeRestSourceUser(
   sourceType: string,
   startDate?: Date,
   endDate?: Date
-): Promise<string | null> {
-  try {
-    if (RSA_BACKEND_URL == undefined) { return null }
-    const headers = {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${accessToken}`
-    }
-    const body = JSON.stringify({
+): Promise<Result> {
+  if (RSA_BACKEND_URL == undefined) { return null }
+  const response = await upstreamFetch(`${RSA_BACKEND_URL}/users`, {
+    method: "POST",
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
+    body: JSON.stringify({
       userId: userId,
       projectId: projectId,
       sourceType: sourceType,
       startDate: startDate ?? new Date(2016, 6).toISOString(),
       endDate: endDate ?? new Date(2029, 0).toISOString()
-    })
-    const response = await fetch(`${RSA_BACKEND_URL}/users`, {
-      method: "POST",
-      headers: headers,
-      body: body
-    })
-    if (!response.ok) {
-      if (response.status === 409) {
-        const data = await response.json()
-        return data.user.id
-      } else {
-        const data = await response.text()
-        throw new Error(
-          `Failed to create user: ${data || response.statusText}`,
-        )
-      }
-    }
-    const userDto = await response.json()
-    return userDto.id
-  } catch (error) {
-    console.error(error)
-    return null
+    }),
+  })
+  try {
+    if (response.status === 409) return (await response.json()).user.id
+    if (!response.ok) return failed('create user', response.status)
+    return (await response.json()).id
+  } catch {
+    return failed('create user', 502)
   }
 }
 
@@ -51,35 +46,18 @@ export async function getRestSourceAuthLink(
   accessToken: string,
   rsaUserId: string,
   redirect_uri: string
-): Promise<string | null> {
+): Promise<Result> {
+  const response = await upstreamFetch(`${RSA_BACKEND_URL}/registrations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ userId: rsaUserId, persistent: false }),
+  })
+  if (!response.ok) return failed('registration', response.status)
   try {
-    const response = await fetch(`${RSA_BACKEND_URL}/registrations`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        userId: rsaUserId,
-        persistent: false,
-      }),
-    })
-
-    if (!response.ok) {
-      console.error(`url: ${RSA_BACKEND_URL}/registrations`)
-      throw new Error(
-        `Failed to retrieve registration token: ${response.statusText}`,
-      )
-    }
-
     const data = await response.json()
-    if (!data.token || !data.secret) {
-      throw new Error("Failed to retrieve auth link")
-    }
-
+    if (!data.token || !data.secret) return failed('registration', 502)
     return `${RSA_FRONTEND_URL}/users:auth?token=${data.token}&secret=${data.secret}&redirect=true&return_to=${encodeURIComponent(redirect_uri)}`
-  } catch (error) {
-    console.error(error)
-    return null
+  } catch {
+    return failed('registration', 502)
   }
 }

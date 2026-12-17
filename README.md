@@ -73,6 +73,13 @@ Defined in `app/_lib/github/config/github-config.ts` and `app/_lib/study/config.
 - `MP_PROJECTS_ENDPOINT` (optional, default `api/public/projects`)  
   Endpoint used to fetch the list of projects.
 
+### Enrolment gate
+
+- `PLATFORM_BACKEND_URL` (optional in direct mode; required for `BACKEND_MODE=delegate`)  
+  platform-backend, asked whether a study accepts enrolment. Used by both the portal and the auth app.
+- `ALLOW_ENROLMENT_WITHOUT_STATUS` (optional, default unset)  
+  Only read when `PLATFORM_BACKEND_URL` is unset. Without both, enrolment is closed for every study (the portal reports it closed; the auth app's internal join answers 503). Set it to exactly `true` to open every study. Ignored when `PLATFORM_BACKEND_URL` is set.
+
 ### Token hook
 
 - `TOKEN_HOOK_API_KEY` (required in production)

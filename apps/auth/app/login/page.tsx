@@ -1,8 +1,7 @@
-"use server"
 import { Box, Container } from '@mui/material';
 import { RadarCard } from '@radar/shared/ui/card';
 import LoginComponent from '@/app/_components/login';
-import { withBasePath } from '@radar/shared/util/links';
+import { safeRedirectPath, withBasePath } from '@radar/shared/util/links';
 import { createLoginFlow } from '@/lib/kratos';
 import { cookies } from 'next/headers';
 import { IOryLoginFlow } from '@radar/shared/types/ory';
@@ -25,7 +24,7 @@ export default async function Page({
       console.log(e)
     }
   }
-  const redirectTo = (await searchParams).redirect_to?.toString() ?? withBasePath('/')
+  const redirectTo = safeRedirectPath((await searchParams).redirect_to?.toString(), withBasePath('/'))
 
   return (
     <main>

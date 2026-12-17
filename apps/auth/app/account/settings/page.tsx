@@ -1,4 +1,3 @@
-"use server"
 import { IOrySettingsFlow } from '@radar/shared/types/ory';
 import { createSettingsFlow, getSettingsFlow } from '@/lib/kratos';
 import SettingsComponent from '@/app/_components/settings';

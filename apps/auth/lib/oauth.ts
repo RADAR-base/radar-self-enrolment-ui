@@ -3,10 +3,10 @@
  *
  * Claims come from buildClaims (./claims), the same builder the token hook uses,
  * so tokens look the same with or without the hook. Its permission source is
- * Kratos metadata for now; Keto (./keto) replaces it behind the same function.
+ * Kratos metadata.
  */
 import { NextRequest, NextResponse } from "next/server"
-import { whoAmI } from "./kratos"
+import { unavailable, upstreamFetch } from "@radar/shared/util/upstream"
 import {
   acceptConsentRequest,
   acceptLoginRequest,
@@ -14,38 +14,29 @@ import {
   rejectConsentRequest,
 } from "./hydra"
 import { buildClaims, ClaimsError } from "./claims"
+import { KratosIdentity, sessionIdentity } from "./internal"
+import { participantSubject } from "./participant"
 
 // --- Session helpers --------------------------------------------------------
 
-type OrySession = {
-  identity: {
-    id: string
-    schema_id?: string
-    traits?: { email?: string, projects?: { userId?: string }[] }
-    metadata_public?: any
-  }
+const notEnrolled = () => NextResponse.json(
+  { error: { type: "not_enrolled", content: { message: "Your account is not linked to this study yet. Please contact the study team." } } },
+  { status: 403 },
+)
+
+/**
+ * The session's identity and Hydra subject (participants: metadata_public.mp_login, see
+ * ./participant), or the response refusing it: 403 no session, 403 not_enrolled, 503 Kratos down.
+ */
+async function sessionSubject(): Promise<{ identity: KratosIdentity, subject: string } | Response> {
+  const identity = await sessionIdentity()
+  if (identity instanceof Response) return identity
+  const subject = participantSubject(identity)
+  return subject ? { identity, subject } : notEnrolled()
 }
 
-export async function currentSession(): Promise<OrySession | null> {
-  try {
-    const resp = await whoAmI()
-    if (resp.status !== 200) return null
-    return await resp.json() as OrySession
-  } catch {
-    return null
-  }
-}
-
-/** Participants are identified by their study user ID, everyone else by their Kratos ID. */
-function oauthSubject(session: OrySession): string | undefined {
-  if (session.identity?.schema_id === "subject") {
-    return session.identity.traits?.projects?.[0]?.userId
-  }
-  return session.identity?.id
-}
-
-const noSession = () => NextResponse.json(
-  { error: { type: "authentication", content: { message: "No user session" } } },
+const anotherUsersConsent = () => NextResponse.json(
+  { error: { type: "authentication", content: { message: "This consent request belongs to another user" } } },
   { status: 403 },
 )
 
@@ -61,16 +52,15 @@ export async function handleLoginAccept(request: NextRequest): Promise<Response>
   if (!loginChallenge) {
     return NextResponse.json({ error: "No login_challenge param provided" }, { status: 400 })
   }
-  const session = await currentSession()
-  const subject = session && oauthSubject(session)
-  if (!subject) return noSession()
+  const session = await sessionSubject()
+  if (session instanceof Response) return session
 
   let remember = false
   try {
     remember = Boolean((await request.json())?.remember)
   } catch { /* no body: do not remember */ }
 
-  const resp = await acceptLoginRequest(loginChallenge, subject, remember)
+  const resp = await acceptLoginRequest(loginChallenge, session.subject, remember)
   return NextResponse.json(await resp.json(), { status: resp.status })
 }
 
@@ -79,8 +69,14 @@ export async function handleConsentGet(request: NextRequest): Promise<Response> 
   if (!consentChallenge) {
     return NextResponse.json({ error: "No consent challenge provided" }, { status: 400 })
   }
+  // Only the user the consent request was issued to may read it (R66): it names the subject and client.
+  const session = await sessionSubject()
+  if (session instanceof Response) return session
   const resp = await getConsentRequest(consentChallenge)
-  return NextResponse.json(await resp.json(), { status: resp.status })
+  if (resp.status === 503) return unavailable()
+  const consent = await resp.json().catch(() => ({}))
+  if (resp.ok && consent?.subject !== session.subject) return anotherUsersConsent()
+  return NextResponse.json(consent, { status: resp.status })
 }
 
 export async function handleConsentPost(request: NextRequest): Promise<Response> {
@@ -88,12 +84,24 @@ export async function handleConsentPost(request: NextRequest): Promise<Response>
   if (!consentChallenge) {
     return NextResponse.json({ error: "No consent_challenge param provided" }, { status: 400 })
   }
-  const session = await currentSession()
-  if (!session) return noSession()
+  const session = await sessionSubject()
+  if (session instanceof Response) return session
 
   const { consentAction, grantScope, remember } = await request.json()
   if (!consentAction) {
     return NextResponse.json({ error: "Missing consentAction" }, { status: 400 })
+  }
+
+  const consentResp = await getConsentRequest(consentChallenge)
+  if (!consentResp.ok) {
+    return consentResp.status === 503
+      ? unavailable()
+      : NextResponse.json({ error: "Unknown consent challenge" }, { status: consentResp.status })
+  }
+  const consent = await consentResp.json()
+  // Only the user the consent request was issued to may answer it.
+  if (consent.subject !== session.subject) {
+    return anotherUsersConsent()
   }
 
   if (consentAction !== "accept") {
@@ -101,22 +109,20 @@ export async function handleConsentPost(request: NextRequest): Promise<Response>
     return NextResponse.json(await resp.json(), { status: resp.status })
   }
 
-  const consentResp = await getConsentRequest(consentChallenge)
-  if (!consentResp.ok) {
-    return NextResponse.json({ error: "Unknown consent challenge" }, { status: consentResp.status })
-  }
-  const consent = await consentResp.json()
+  // Never grant more than the client asked for.
+  const requested: unknown[] = Array.isArray(consent.requested_scope) ? consent.requested_scope : []
+  const scopes = (Array.isArray(grantScope) ? grantScope : []).filter((s: unknown) => requested.includes(s))
 
   let claims
   try {
-    claims = buildClaims(session.identity, { scopes: grantScope ?? [] })
+    claims = buildClaims(session.identity, { scopes })
   } catch (e) {
     if (e instanceof ClaimsError) return claimsRefused()
     throw e
   }
 
   const resp = await acceptConsentRequest(consentChallenge, {
-    grant_scope: grantScope ?? [],
+    grant_scope: scopes,
     grant_access_token_audience: consent.requested_access_token_audience,
     session: claims,
     remember: Boolean(remember),
@@ -174,7 +180,15 @@ export function isClientKey(value: string): value is ClientKey {
   return value === "sep" || value === "armt" || value === "prmt"
 }
 
-class AuthorizeError extends Error {}
+class AuthorizeError extends Error {
+  /** 503 when Hydra was unreachable or unavailable, else 502. */
+  constructor(message: string, readonly status = 502) { super(message) }
+}
+
+/** Throws unless the Hydra response is ok; a 503 (unreachable or timed out) stays a 503. */
+function expectOk(res: Response, what: string): void {
+  if (!res.ok) throw new AuthorizeError(`${what} failed: ${res.status}`, res.status === 503 ? 503 : 502)
+}
 
 /**
  * Hydra redirects to its public (external) URL. Follow those through the internal
@@ -211,7 +225,7 @@ class CookieJar {
 
 /** Fetches a Hydra public URL without following the redirect; returns its Location. */
 async function hydraRedirect(url: URL, jar: CookieJar): Promise<URL> {
-  const res = await fetch(url, {
+  const res = await upstreamFetch(url, {
     redirect: "manual",
     cache: "no-store",
     headers: { Cookie: jar.header() },
@@ -219,7 +233,7 @@ async function hydraRedirect(url: URL, jar: CookieJar): Promise<URL> {
   jar.store(res)
   const location = res.headers.get("location")
   if (res.status < 300 || res.status >= 400 || !location) {
-    throw new AuthorizeError(`Expected a redirect from Hydra, got ${res.status}`)
+    throw new AuthorizeError(`Expected a redirect from Hydra, got ${res.status}`, res.status === 503 ? 503 : 502)
   }
   const target = new URL(location, url)
   const error = target.searchParams.get("error")
@@ -242,15 +256,13 @@ async function exchangeCode(client: ClientConfig, code: string): Promise<any> {
   } else {
     headers["Authorization"] = `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString("base64")}`
   }
-  const res = await fetch(`${process.env.HYDRA_PUBLIC_URL}/oauth2/token`, {
+  const res = await upstreamFetch(`${process.env.HYDRA_PUBLIC_URL}/oauth2/token`, {
     method: "POST",
     cache: "no-store",
     headers,
     body,
   })
-  if (!res.ok) {
-    throw new AuthorizeError(`Token exchange failed: ${res.status} ${await res.text()}`)
-  }
+  expectOk(res, "Token exchange")
   return res.json()
 }
 
@@ -266,9 +278,9 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
     ? requestedScopes.split(",").map((s) => s.trim()).filter((s) => /^[A-Za-z0-9._:-]+$/.test(s))
     : client.defaultScopes
 
-  const session = await currentSession()
-  const subject = session && oauthSubject(session)
-  if (!session || !subject) return noSession()
+  const session = await sessionSubject()
+  if (session instanceof Response) return session
+  const subject = session.subject
 
   let claims
   try {
@@ -297,7 +309,7 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
     if (!loginChallenge) throw new AuthorizeError("Hydra did not issue a login challenge")
 
     const loginResp = await acceptLoginRequest(loginChallenge, subject, false)
-    if (!loginResp.ok) throw new AuthorizeError(`Login accept failed: ${loginResp.status}`)
+    expectOk(loginResp, "Login accept")
     const afterLogin = toInternalHydraUrl((await loginResp.json()).redirect_to)
 
     const toConsent = await hydraRedirect(afterLogin, jar)
@@ -305,7 +317,7 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
     if (!consentChallenge) throw new AuthorizeError("Hydra did not issue a consent challenge")
 
     const consentReq = await getConsentRequest(consentChallenge)
-    if (!consentReq.ok) throw new AuthorizeError(`Consent lookup failed: ${consentReq.status}`)
+    expectOk(consentReq, "Consent lookup")
     const consent = await consentReq.json()
 
     const consentResp = await acceptConsentRequest(consentChallenge, {
@@ -314,7 +326,7 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
       session: claims,
       remember: false,
     })
-    if (!consentResp.ok) throw new AuthorizeError(`Consent accept failed: ${consentResp.status}`)
+    expectOk(consentResp, "Consent accept")
     const afterConsent = toInternalHydraUrl((await consentResp.json()).redirect_to)
 
     const toClient = await hydraRedirect(afterConsent, jar)
@@ -326,7 +338,8 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
 
     return NextResponse.json(await exchangeCode(client, code))
   } catch (e) {
-    console.error("OAuth authorize failed:", e instanceof Error ? e.message : e)
+    console.error("OAuth authorize failed:", e instanceof Error ? e.message : "unknown error")
+    if (e instanceof AuthorizeError && e.status === 503) return unavailable()
     return NextResponse.json({ error: "Authorization failed" }, { status: 502 })
   }
 }

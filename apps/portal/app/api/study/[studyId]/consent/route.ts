@@ -25,7 +25,7 @@ export async function GET(
   if (!sessionResponse.ok) {
     return NextResponse.json(
       {error: {type: 'authentication', content: {message: 'No user session'}}},
-      {status: 403},
+      {status: sessionResponse.status === 503 ? 503 : 403},
     )
   }
   const session = await sessionResponse.json()

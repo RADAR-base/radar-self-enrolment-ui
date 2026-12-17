@@ -1,7 +1,7 @@
 "use client"
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
-import { withBasePath } from '@radar/shared/util/links'
+import { safeRedirectPath, withBasePath } from '@radar/shared/util/links'
 
 async function logout(): Promise<Response> {
   const flowResponse = await fetch(withBasePath('/auth/api/ory/logout/browser'))
@@ -17,7 +17,7 @@ async function logout(): Promise<Response> {
 export default function Page() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnTo = searchParams.get('return_to') ?? withBasePath('/')
+  const returnTo = safeRedirectPath(searchParams.get('return_to'), withBasePath('/'))
 
   useEffect(() => {
     logout().then(() => {

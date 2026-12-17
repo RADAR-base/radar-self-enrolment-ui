@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 import { ArmtStatus } from "./types"
 import { ActiveTaskResponse } from "../../armt/response/response.interface"
 import StudyProtocolRepository from "../protocol/repository"

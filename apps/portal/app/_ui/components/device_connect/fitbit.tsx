@@ -7,12 +7,13 @@ import Image from 'next/image'
 
 
 interface FitbitPageProps {
+  studyId: string
   guideUrl?: string
   videoUrl?: string
 }
 
-export function FitbitPage({ guideUrl, videoUrl }: FitbitPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=FitBit')
+export function FitbitPage({ guideUrl, videoUrl, studyId }: FitbitPageProps) {
+  const linkUrl = withBasePath('/api/connect/rsa?device=FitBit&study=' + encodeURIComponent(studyId))
   return (
   <Container maxWidth="lg" disableGutters>
     <RadarCard>

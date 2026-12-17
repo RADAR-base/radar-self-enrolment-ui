@@ -12,7 +12,12 @@ export async function POST(request: NextRequest) {
 
   const res = await authorize(client, request.nextUrl.searchParams.get('scopes'))
   if (!res.ok) {
-    return NextResponse.json({ error: 'Authorization failed' }, { status: res.status })
+    // Pass on only the not-enrolled refusal, so the page can tell the participant why.
+    const body = await res.json().catch(() => null)
+    return NextResponse.json(
+      res.status === 403 && body?.error?.type === 'not_enrolled' ? body : { error: 'Authorization failed' },
+      { status: res.status },
+    )
   }
 
   if (isDelegateMode()) {

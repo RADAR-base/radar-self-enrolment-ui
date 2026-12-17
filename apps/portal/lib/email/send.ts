@@ -1,4 +1,4 @@
-"use server"
+import 'server-only'
 import nodemailer from "nodemailer";
 import { Attachment } from "nodemailer/lib/mailer";
 
@@ -37,8 +37,9 @@ export async function sendMail({to, subject, text, html, attachments, fromName}:
     attachments: attachments
   },
   (err, info) => {
-    err && console.error(err)
-    info && console.log(info)
+    // Ids only: nodemailer's info and errors carry recipient addresses.
+    err && console.error('Email send failed:', err.name)
+    info && console.log('Email sent:', info.messageId)
   })
 
 }
