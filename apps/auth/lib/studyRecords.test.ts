@@ -105,3 +105,19 @@ test('Kratos errors never log the response body', async () => {
   const msg = await saveTask('k1', 'paprka', 't1', 1).catch((e) => String(e))
   expect(msg).not.toContain('a@b.c')
 })
+
+test('two loaded copies of the module share one queue per identity', async () => {
+  let inFlight = 0, peak = 0
+  const kratos = fakeKratos()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+    inFlight++; peak = Math.max(peak, inFlight)
+    try { return await kratos(url, init) } finally { inFlight-- }
+  }))
+  vi.resetModules()
+  const a = await import('./studyRecords')
+  vi.resetModules()
+  const b = await import('./studyRecords')
+  expect(b.saveTask).not.toBe(a.saveTask)
+  await Promise.all([a.saveTask('k1', 'paprka', 't0', 0), b.saveTask('k1', 'paprka', 't1', 1), a.saveTask('k1', 'paprka', 't2', 2), b.saveTask('k1', 'paprka', 't3', 3)])
+  expect(peak).toBe(1)
+})

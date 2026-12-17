@@ -37,7 +37,10 @@ async function readMetadataAdmin(kratosId: string): Promise<Record<string, any> 
 //  - the record is read back, and the write redone if another replica's whole-row write replaced it.
 // shortcut: two replicas writing one participant's study record can still race between the
 // read-back and the other write; move study records to a store with transactions if that matters.
-const queues = new Map<string, Promise<unknown>>()
+// On globalThis because Next.js can load this module more than once in one process.
+const g = globalThis as { [k: symbol]: Map<string, Promise<unknown>> | undefined }
+const QUEUES = Symbol.for("radar.auth.studyRecords.queues")
+const queues = (g[QUEUES] ??= new Map<string, Promise<unknown>>())
 function serialised<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const run = (queues.get(key) ?? Promise.resolve()).catch(() => {}).then(fn)
   queues.set(key, run)
