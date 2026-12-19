@@ -1,6 +1,7 @@
 import { IOrySettingsFlow } from '@radar/shared/types/ory';
 import { createSettingsFlow, getSettingsFlow } from '@/lib/kratos';
 import SettingsComponent from '@/app/_components/settings';
+import TotpSettings from '@/app/_components/totpSettings';
 import { RadarCard } from '@radar/shared/ui/card';
 import { Box, Container } from '@mui/material';
 import { withBasePath } from '@radar/shared/util/links';
@@ -37,6 +38,12 @@ export default async function Page({
           <RadarCard>
             <Box padding={4}>
               <SettingsComponent flow={flow} redirectTo={withBasePath('/auth/account/settings/success')} />
+            </Box>
+          </RadarCard>
+          <Box marginTop={2} />
+          <RadarCard>
+            <Box padding={4}>
+              <TotpSettings flow={flow} />
             </Box>
           </RadarCard>
         </Box>
