@@ -22,7 +22,7 @@ async function getUserSession() {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ flow?: string, code?: string, flowId?: string }>
+  searchParams: Promise<{ flow?: string, code?: string, flowId?: string, return_to?: string }>
 }) {
   const userSession: OrySession | undefined = await getUserSession()
   if (userSession == undefined) {
@@ -62,7 +62,7 @@ export default async function Page({
     <main>
       <Container maxWidth="lg" disableGutters>
         <Box marginTop={2} marginBottom={2} maxWidth={600} justifySelf={'center'} width='100%'>
-          <VerificationComponent flow={flow} />
+          <VerificationComponent flow={flow} returnTo={sp.return_to} />
         </Box>
       </Container>
     </main>

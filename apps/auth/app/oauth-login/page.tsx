@@ -151,7 +151,7 @@ export default function Page() {
       // }
     } else {
       if (!isEmailVerified(userSession)) {
-        window.location.replace(withBasePath('/auth/verification'))
+        window.location.replace(withBasePath('/auth/verification?return_to=' + encodeURIComponent(withBasePath('/auth/oauth-login?' + searchParams.toString()))))
         return
       }
       if (userIsParticipant(userSession)) {

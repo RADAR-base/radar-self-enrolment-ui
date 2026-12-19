@@ -8,6 +8,7 @@ import { getCsrfToken } from '@radar/shared/auth/util';
 import { useFormik } from 'formik';
 import * as Yup from 'yup'
 import { IOryVerificationFlow } from '@radar/shared/types/ory';
+import { afterVerification } from '@/lib/verification';
 
 interface EmailSentComponentProps {
   flow: IOryVerificationFlow
@@ -108,6 +109,7 @@ function PassedChallengeComponent(props: PassedChallengeComponentProps): React.R
 
 interface VerificationComponentProps {
   flow?: IOryVerificationFlow
+  returnTo?: string
 }
 
 
@@ -117,7 +119,8 @@ export function VerificationComponent(props: VerificationComponentProps): React.
   const [content, setContent] = useState<React.ReactElement<any>>(<CircularProgress style={{alignSelf: 'center'}}/>)
   useEffect(() => {
     if (flow) {
-      window.history.replaceState(null, '', withBasePath(pathname + '?flow=' + flow.id))
+      const returnParam = props.returnTo ? '&return_to=' + encodeURIComponent(props.returnTo) : ''
+      window.history.replaceState(null, '', withBasePath(pathname + '?flow=' + flow.id + returnParam))
       switch (flow.state) {
         case 'choose_method':
           setContent(<CircularProgress style={{alignSelf: 'center'}}/>)
@@ -126,8 +129,8 @@ export function VerificationComponent(props: VerificationComponentProps): React.
           setContent(<EmailSentComponent flow={flow} setFlow={setFlow} />)
           break
         case 'passed_challenge':
-          window.location.replace(withBasePath('/'))
-          window.location.reload()
+          // No reload here: it would reload this already-passed flow and loop.
+          window.location.replace(afterVerification(props.returnTo))
           setContent(<PassedChallengeComponent />)
           break
         default:
