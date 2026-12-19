@@ -11,10 +11,11 @@ import {
   acceptConsentRequest,
   acceptLoginRequest,
   getConsentRequest,
+  getLoginRequest,
   rejectConsentRequest,
 } from "./hydra"
 import { buildClaims, ClaimsError } from "./claims"
-import { KratosIdentity, sessionIdentity } from "./internal"
+import { currentSession, KratosIdentity } from "./internal"
 import { participantSubject } from "./participant"
 
 // --- Session helpers --------------------------------------------------------
@@ -28,12 +29,17 @@ const notEnrolled = () => NextResponse.json(
  * The session's identity and Hydra subject (participants: metadata_public.mp_login, see
  * ./participant), or the response refusing it: 403 no session, 403 not_enrolled, 503 Kratos down.
  */
-async function sessionSubject(): Promise<{ identity: KratosIdentity, subject: string } | Response> {
-  const identity = await sessionIdentity()
-  if (identity instanceof Response) return identity
-  const subject = participantSubject(identity)
-  return subject ? { identity, subject } : notEnrolled()
+async function sessionSubject(): Promise<{ identity: KratosIdentity, subject: string, aal: string, methods: string[] } | Response> {
+  const session = await currentSession()
+  if (session instanceof Response) return session
+  const subject = participantSubject(session.identity)
+  return subject ? { ...session, subject } : notEnrolled()
 }
+
+const aal2Required = () => NextResponse.json(
+  { error: { type: "aal2_required", content: { message: "This app needs you to sign in with your authenticator app as well as your password." } } },
+  { status: 403 },
+)
 
 const anotherUsersConsent = () => NextResponse.json(
   { error: { type: "authentication", content: { message: "This consent request belongs to another user" } } },
@@ -60,7 +66,18 @@ export async function handleLoginAccept(request: NextRequest): Promise<Response>
     remember = Boolean((await request.json())?.remember)
   } catch { /* no body: do not remember */ }
 
-  const resp = await acceptLoginRequest(loginChallenge, session.subject, remember)
+  // A client may ask for a second factor with acr_values=aal2 (OIDC); a one-factor session is sent back to add it.
+  const loginResp = await getLoginRequest(loginChallenge)
+  if (!loginResp.ok) {
+    return loginResp.status === 503
+      ? unavailable()
+      : NextResponse.json({ error: "Unknown login challenge" }, { status: loginResp.status })
+  }
+  const loginRequest = await loginResp.json()
+  const acrValues: unknown[] = Array.isArray(loginRequest?.oidc_context?.acr_values) ? loginRequest.oidc_context.acr_values : []
+  if (acrValues.includes("aal2") && session.aal !== "aal2") return aal2Required()
+
+  const resp = await acceptLoginRequest(loginChallenge, session.subject, remember, { acr: session.aal, amr: session.methods })
   return NextResponse.json(await resp.json(), { status: resp.status })
 }
 
@@ -120,6 +137,9 @@ export async function handleConsentPost(request: NextRequest): Promise<Response>
     if (e instanceof ClaimsError) return claimsRefused()
     throw e
   }
+  // How strongly this sign-in was proven, for resource servers that require a second factor (aal2).
+  claims.access_token.aal = session.aal
+  claims.id_token.aal = session.aal
 
   const resp = await acceptConsentRequest(consentChallenge, {
     grant_scope: scopes,

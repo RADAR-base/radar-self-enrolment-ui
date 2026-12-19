@@ -87,6 +87,11 @@ async function acceptWithCurrentAccount(loginChallenge: string, router: AppRoute
   if (response.status == 403 && data?.error?.type == 'not_enrolled') {
     return 'not_enrolled'
   }
+  if (response.status == 403 && data?.error?.type == 'aal2_required') {
+    // The app asked for a second factor: add it, then come back to this same sign-in.
+    window.location.replace(withBasePath('/auth/login?aal=aal2&redirect_to=' + encodeURIComponent(window.location.pathname + window.location.search)))
+    return
+  }
   return 'unavailable'
 }
 

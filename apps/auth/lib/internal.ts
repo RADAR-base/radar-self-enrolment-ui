@@ -57,10 +57,32 @@ export interface KratosIdentity {
 
 /** The session owner's identity, or an error response: 503 if Kratos fails in any way, else 403. */
 export async function sessionIdentity(): Promise<KratosIdentity | Response> {
+  const session = await currentSession()
+  return session instanceof Response ? session : session.identity
+}
+
+/** The signed-in Kratos session: its identity, assurance level (aal1, aal2) and the methods it was proven with. */
+export interface KratosSession {
+  identity: KratosIdentity
+  aal: string
+  methods: string[]
+}
+
+export async function currentSession(): Promise<KratosSession | Response> {
   let res: Response
   try {
     res = await whoAmI()
-    if (res.status === 200) return (await res.json()).identity as KratosIdentity
+    if (res.status === 200) {
+      const body = await res.json()
+      return {
+        identity: body.identity as KratosIdentity,
+        // An unknown level is treated as the lowest, so it can never pass an aal2 check.
+        aal: typeof body.authenticator_assurance_level === "string" ? body.authenticator_assurance_level : "aal1",
+        methods: Array.isArray(body.authentication_methods)
+          ? body.authentication_methods.map((m: any) => m?.method).filter((m: unknown) => typeof m === "string")
+          : [],
+      }
+    }
   } catch {
     return unavailable()
   }

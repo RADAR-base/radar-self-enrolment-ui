@@ -32,6 +32,14 @@ test('active identities get fresh claims, fetched with a deadline', async () => 
   expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
 })
 
+test('a refreshed token keeps the assurance level of the sign-in it came from', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(identity('active')))
+  const signedInWithTotp = { ...payload, session: { extra: { kratos_id: 'k1', aal: 'aal2' } } }
+  expect((await (await POST(req(signedInWithTotp))).json()).session.access_token.aal).toBe('aal2')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(identity('active')))
+  expect((await (await POST(req())).json()).session.access_token.aal).toBeUndefined()
+})
+
 test('inactive identities get no token', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(identity('inactive')))
   expect((await POST(req())).status).toBe(403)

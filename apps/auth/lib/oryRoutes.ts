@@ -21,7 +21,10 @@ function withFlow(fn: (flowId: string, request: NextRequest) => Promise<Response
 const param = (req: NextRequest, name: string) => req.nextUrl.searchParams.get(name) ?? undefined
 
 const GET: Record<string, Handler> = {
-  "login/browser": async (req) => kratos.createLoginFlow({ login_challenge: param(req, "login_challenge") }),
+  "login/browser": async (req) => kratos.createLoginFlow({
+    login_challenge: param(req, "login_challenge"),
+    aal: param(req, "aal") === "aal2" ? "aal2" : undefined,
+  }),
   "login/flows": withFlow((flowId) => kratos.getLoginFlow(flowId)),
   "registration/browser": async () => kratos.createRegistrationFlow(),
   "registration/flows": withFlow((flowId) => kratos.getRegistrationFlow(flowId)),
@@ -45,8 +48,10 @@ const GET: Record<string, Handler> = {
 
 const POST: Record<string, Handler> = {
   "login": withFlow(async (flowId, req) => {
-    const { email, password, csrf_token } = await req.json()
-    return kratos.submitLoginFlow(email, password, csrf_token, flowId)
+    const { email, password, totp_code, csrf_token } = await req.json()
+    return kratos.submitLoginFlow(flowId, typeof totp_code === "string"
+      ? { method: "totp", totp_code, csrf_token }
+      : { method: "password", identifier: email, password, csrf_token })
   }),
   "registration": withFlow(async (flowId, req) => {
     const body = await req.json()
@@ -65,8 +70,10 @@ const POST: Record<string, Handler> = {
   "recovery": withFlow(async (flowId, req) => kratos.updateRecoveryFlow(flowId, await req.json())),
   "verification": withFlow(async (flowId, req) => kratos.completeVerificationFlow(flowId, await req.json())),
   "settings": withFlow(async (flowId, req) => {
-    const { password, csrf_token } = await req.json()
-    return kratos.completeSettingsFlow(flowId, { password, csrf_token })
+    const { password, totp_code, totp_unlink, csrf_token } = await req.json()
+    if (totp_unlink === true) return kratos.completeSettingsFlow(flowId, { method: "totp", totp_unlink: true, csrf_token })
+    if (typeof totp_code === "string") return kratos.completeSettingsFlow(flowId, { method: "totp", totp_code, csrf_token })
+    return kratos.completeSettingsFlow(flowId, { method: "password", password, csrf_token })
   }),
 }
 

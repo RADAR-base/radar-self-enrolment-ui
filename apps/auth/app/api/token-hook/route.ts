@@ -73,12 +73,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    return NextResponse.json({
-      session: buildClaims(identity, {
-        scopes: payload.request.granted_scopes ?? [],
-        grantType: grantTypes[0],
-      }),
+    const session = buildClaims(identity, {
+      scopes: payload.request.granted_scopes ?? [],
+      grantType: grantTypes[0],
     })
+    // The assurance level is that of the sign-in, set at consent: a refresh keeps it, never raises it.
+    const aal = payload?.session?.extra?.aal
+    if (typeof aal === 'string') session.access_token.aal = aal
+    return NextResponse.json({ session })
   } catch (e) {
     if (e instanceof ClaimsError) {
       return error(403, 'session', 'User session could not be converted into token, may not have required role')
