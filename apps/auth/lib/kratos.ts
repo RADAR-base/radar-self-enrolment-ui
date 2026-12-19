@@ -36,26 +36,21 @@ async function kratosPost(path: string, body: any, params?: URLSearchParams): Pr
 }
 
 // Login
-export async function createLoginFlow(params?: { login_challenge?: string }) {
-  return kratosGet(
-    "/self-service/login/browser",
-    params?.login_challenge
-      ? new URLSearchParams([["login_challenge", params.login_challenge]])
-      : undefined,
-  )
+/** A login flow; aal "aal2" asks a signed-in user for their second factor. */
+export async function createLoginFlow(params?: { login_challenge?: string, aal?: "aal2" }) {
+  const query = new URLSearchParams()
+  if (params?.login_challenge) query.set("login_challenge", params.login_challenge)
+  if (params?.aal) query.set("aal", params.aal)
+  return kratosGet("/self-service/login/browser", query.size ? query : undefined)
 }
 
-export async function submitLoginFlow(
-  email: string,
-  password: string,
-  csrf_token: string,
-  flow_id: string,
-) {
-  return kratosPost(
-    "/self-service/login",
-    { method: "password", identifier: email, password, csrf_token },
-    new URLSearchParams([["flow", flow_id]]),
-  )
+/** Kratos' update-login body: the password method, or a code from an authenticator app (totp). */
+export type LoginBody =
+  | { method: "password", identifier: string, password: string, csrf_token: string }
+  | { method: "totp", totp_code: string, csrf_token: string }
+
+export async function submitLoginFlow(flow_id: string, body: LoginBody) {
+  return kratosPost("/self-service/login", body, new URLSearchParams([["flow", flow_id]]))
 }
 
 export async function getLoginFlow(flowId: string) {
@@ -131,12 +126,14 @@ export async function getSettingsFlow(flowId: string) {
   return kratosGet("/self-service/settings/flows", new URLSearchParams([["id", flowId]]))
 }
 
-export async function completeSettingsFlow(flowId: string, data: any) {
-  return kratosPost(
-    "/self-service/settings",
-    { password: data.password, method: "password", csrf_token: data.csrf_token },
-    new URLSearchParams([["flow", flowId]]),
-  )
+/** Kratos' update-settings body: a new password, or setting up (totp_code) or removing (totp_unlink) an authenticator app. */
+export type SettingsBody =
+  | { method: "password", password: string, csrf_token: string }
+  | { method: "totp", totp_code: string, csrf_token: string }
+  | { method: "totp", totp_unlink: true, csrf_token: string }
+
+export async function completeSettingsFlow(flowId: string, body: SettingsBody) {
+  return kratosPost("/self-service/settings", body, new URLSearchParams([["flow", flowId]]))
 }
 
 // Logout
