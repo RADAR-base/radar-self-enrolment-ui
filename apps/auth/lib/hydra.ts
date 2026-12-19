@@ -59,3 +59,7 @@ export async function rejectConsentRequest(consentChallenge: string): Promise<Re
     error_description: 'The user denied the request',
   })
 }
+
+export async function acceptLogoutRequest(logoutChallenge: string): Promise<Response> {
+  return adminPut('/oauth2/auth/requests/logout/accept', { logout_challenge: logoutChallenge }, {})
+}

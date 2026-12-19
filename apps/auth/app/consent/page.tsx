@@ -175,14 +175,13 @@ export default function Page() {
     if (consent == null) {
       // Set error content
     }
-    // if ((!!(consent?.client?.skip_consent)) && (!!userSession)) {
-    //   accept()
-    // }
     if ((scopes.length > 0) && (!!userSession)) {
-      // Auto-accept only participants signing in to the first-party SEP or aRMT clients.
-      if (userIsParticipant(userSession) &&
+      // Auto-accept clients an admin marked skip_consent in Hydra (only the admin API can set it),
+      // and participants signing in to the first-party SEP or aRMT clients.
+      if (consent?.client?.skip_consent ||
+        (userIsParticipant(userSession) &&
         ((consent?.client?.client_id == 'SEP') ||
-        (consent?.client?.client_id == 'aRMT'))) {
+        (consent?.client?.client_id == 'aRMT')))) {
         accept()
       } else {
         setIsLoading(false)

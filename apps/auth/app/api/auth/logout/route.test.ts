@@ -17,3 +17,11 @@ test('POST only, same-origin JSON only (R65)', async () => {
   expect((await post({ 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' })).status).toBe(200)
   expect(logoutCurrentUser).toHaveBeenCalledOnce()
 })
+
+test('passes a Hydra logout challenge on', async () => {
+  logoutCurrentUser.mockClear()
+  await route.POST(new NextRequest('http://auth/api/auth/logout?logout_challenge=c1', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }, body: '{}',
+  }))
+  expect(logoutCurrentUser).toHaveBeenCalledWith('c1')
+})
