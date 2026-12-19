@@ -175,7 +175,7 @@ function SecondFactor(props: { flow?: IOryLoginFlow, onLogin: (response?: Respon
   if (!hasTotp) {
     return (
       <Stack spacing={3} alignItems="flex-start">
-        <Typography variant='h1'>Add an authenticator app</Typography>
+        <Typography variant='h2'>Add an authenticator app</Typography>
         <Typography>This service needs a code from an authenticator app as well as your password, and your account has none yet.</Typography>
         <Button variant="contained" href={withBasePath('/auth/account/settings')}>Set up an authenticator app</Button>
         <Typography variant="body2">Then go back to the service and sign in again.</Typography>
