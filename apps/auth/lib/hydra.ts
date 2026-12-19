@@ -32,8 +32,10 @@ export async function getLoginRequest(loginChallenge: string): Promise<Response>
   })
 }
 
-export async function acceptLoginRequest(loginChallenge: string, subject: string, remember: boolean): Promise<Response> {
-  return adminPut('/oauth2/auth/requests/login/accept', { login_challenge: loginChallenge }, { subject, remember })
+export async function acceptLoginRequest(
+  loginChallenge: string, subject: string, remember: boolean, assurance?: { acr: string, amr: string[] },
+): Promise<Response> {
+  return adminPut('/oauth2/auth/requests/login/accept', { login_challenge: loginChallenge }, { subject, remember, ...assurance })
 }
 
 export async function getConsentRequest(consentChallenge: string): Promise<Response> {
