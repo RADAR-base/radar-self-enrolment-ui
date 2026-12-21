@@ -1,4 +1,5 @@
 import { whoAmI } from "@/app/_lib/auth/ory/kratos"
+import { participantSubject } from "@/app/_lib/auth/participant"
 import { NextRequest, NextResponse } from "next/server"
 
 const baseURL = process.env.HYDRA_ADMIN_URL
@@ -23,18 +24,6 @@ const extractSession = (identity: any, grantScope: string[]) => {
   return session
 }
 
-function userIsParticipant(userSession: any): boolean {
-  return userSession?.identity?.schema_id == "subject"
-}
-
-function getUserId(userSession: any): string {
-  if (userIsParticipant(userSession)) {
-    const projects: any[] = userSession?.identity?.traits?.projects
-    return projects[0]?.userId
-  }
-  return userSession?.identity?.id
-}
-
 function getConsentRequest(consentChallenge: string) {
   let url = new URL(`${baseURL}/oauth2/auth/requests/consent`)
   url.search = new URLSearchParams([['consent_challenge', consentChallenge]]).toString()
@@ -55,17 +44,13 @@ export async function GET(
 export async function POST(
   request: NextRequest,
 ) {
-  let oryUser: any
-  let userId: string
   let identity: any
   try {
     const resp = await whoAmI()
     if (resp.status != 200) {
       return NextResponse.json({ error: { type: 'authentication', content: { message: "No user session" } } }, { status: 403 })
     }
-    oryUser = await resp.json()
-    userId = getUserId(oryUser)
-    identity = oryUser['identity']
+    identity = (await resp.json())['identity']
   } catch {
     return NextResponse.json({ error: { type: 'authentication', content: { message: "Error decoding user session" } } }, { status: 403 })
   }
@@ -82,14 +67,20 @@ export async function POST(
   if (!consentChallenge || !consentAction) {
     return NextResponse.json({ error: 'Missing required parameters' }, { status: 401 })
   }
-
+  const subject = participantSubject(identity)
+  if (subject == undefined || consentBody.subject !== subject) {
+    return NextResponse.json({ error: { type: 'authentication', content: { message: "This consent request belongs to another user" } } }, { status: 403 })
+  }
 
   let url: URL
   let body: any
   let session: any
+  let grantedScope: string[]
 
   try {
-    session = extractSession(identity, grantScope)
+    const requestedScope: string[] = consentBody.requested_scope ?? []
+    grantedScope = requestedScope.filter((scope) => grantScope?.includes(scope))
+    session = extractSession(identity, grantedScope)
   } catch (e) {
     console.log(e)
     return NextResponse.json({ error: { type: 'session', content: { message: "User session could not be converted into token, may not have required role" } } }, { status: 403 })
@@ -99,14 +90,14 @@ export async function POST(
     url = new URL(`${baseURL}/oauth2/auth/requests/consent/accept`)
     url.search = new URLSearchParams([['consent_challenge', consentChallenge]]).toString()
     body = {
-      grant_scope: grantScope,
+      grant_scope: grantedScope,
       grant_access_token_audience: grant_access_token_audience,
       session,
       remember: Boolean(remember),
       remember_for: 3600
     }
   } else {
-    url = new URL(`${baseURL}/oauth2/auth/requests/consent/accept`)
+    url = new URL(`${baseURL}/oauth2/auth/requests/consent/reject`)
     url.search = new URLSearchParams([['consent_challenge', consentChallenge]]).toString()
     body = {
       error: "request_denied",

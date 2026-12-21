@@ -1,4 +1,5 @@
 import { whoAmI } from "@/app/_lib/auth/ory/kratos"
+import { participantProjects, participantSubject } from "@/app/_lib/auth/participant"
 import { withBasePath } from "@/app/_lib/util/links"
 import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
@@ -15,9 +16,11 @@ export async function GET(request: NextRequest) {
     return new NextResponse('Invalid access token', {status: 401})
   }
   const userSession = await (await whoAmI()).json()
-  const study = userSession['identity']['traits']['projects'][0]
-  const userId = study['userId']
-  const studyId = study['id']
+  const userId = participantSubject(userSession['identity'])
+  const studyId = participantProjects(userSession['identity'])[0]
+  if (userId == undefined || studyId == undefined) {
+    return new NextResponse('This account is not enrolled in a study', {status: 403})
+  }
   const rsaUserId = await makeRestSourceUser(token.value, userId, studyId, sourceType)
   if (rsaUserId == null) {
     return new NextResponse('Could not create or get Rest Source Auth user', {status: 500})
