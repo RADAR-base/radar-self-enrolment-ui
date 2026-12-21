@@ -1,7 +1,7 @@
 "use client"
 import React, { useContext, useEffect } from 'react'
 import { Box, Button, Divider, IconButton, Link, Menu, MenuItem, Typography } from '@mui/material'
-import { withBasePath } from '@radar/shared/util/links'
+import { studyLoginUrl, withBasePath } from '@radar/shared/util/links'
 import { ProtocolContext } from '@/lib/study/protocol/provider.client'
 import { ParticipantContext } from '@radar/shared/auth/provider.client'
 import { AccountCircleRounded } from '@mui/icons-material'
@@ -39,7 +39,7 @@ interface LoggedOutMenuItemsProps {
 function LoggedOutMenuItems({onClick}: LoggedOutMenuItemsProps) {
   const protocol = useContext(ProtocolContext);
   const joinLink = withBasePath(`/${protocol.studyId}/enrol`)
-  const signInLink = protocol.studyId ? withBasePath(`/${protocol.studyId}/login`) : withBasePath('/auth/login')
+  const signInLink = protocol.studyId ? studyLoginUrl(protocol.studyId) : withBasePath('/auth/login')
   return <React.Fragment>
     <MenuItem href={signInLink}>
       <Link color='primary' role='menuitem' href={signInLink} underline='none'>
@@ -103,7 +103,7 @@ export function AccountButton(props: AccountButtonProps) {
   const protocol = useContext(ProtocolContext);
   const participant = useContext(ParticipantContext);
   const loggedIn = participant?.loggedIn
-  const signInLink = protocol.studyId ? withBasePath(`/${protocol.studyId}/login`) : withBasePath('/auth/login')
+  const signInLink = protocol.studyId ? studyLoginUrl(protocol.studyId) : withBasePath('/auth/login')
   const joinLink = withBasePath(`/${protocol.studyId}/enrol`)
   if (loggedIn) {
     return (
@@ -126,7 +126,7 @@ export function AccountMenuItemsFragment() {
   const protocol = useContext(ProtocolContext);
   const participant = useContext(ParticipantContext);
   const loggedIn = participant?.loggedIn
-  const signInLink = protocol.studyId ? withBasePath(`/${protocol.studyId}/login`) : withBasePath('/auth/login')
+  const signInLink = protocol.studyId ? studyLoginUrl(protocol.studyId) : withBasePath('/auth/login')
   if (loggedIn) {
     return <LoggedInMenuItems />
   } else {

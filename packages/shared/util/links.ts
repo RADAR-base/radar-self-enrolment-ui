@@ -30,3 +30,8 @@ export function withBasePath(path: string): string {
   }
   return path
 }
+
+/** Auth app sign-in URL that returns to the study portal (or `returnPath`) afterwards. */
+export function studyLoginUrl(studyId: string, returnPath: string = `/${studyId}/portal`): string {
+  return withBasePath(`/auth/login?redirect_to=${encodeURIComponent(withBasePath(returnPath))}`)
+}

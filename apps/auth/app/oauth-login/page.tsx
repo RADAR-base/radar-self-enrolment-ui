@@ -106,7 +106,10 @@ export default function Page() {
     if (userSession === undefined) {
       getUserSession(setUserSession)
     } else if (userSession === null) {
-      window.location.replace(withBasePath(`/auth/login?redirect_to=${"/auth/oauth-login?" + searchParams.toString()}`))
+      // redirect_to must carry the base path and be encoded, or the challenge's
+      // own query (and the /study prefix) is lost after the password step
+      const returnTo = withBasePath('/auth/oauth-login?' + searchParams.toString())
+      window.location.replace(withBasePath(`/auth/login?redirect_to=${encodeURIComponent(returnTo)}`))
       // if (flow == undefined) {
       //   createLoginFlow(loginChallenge ?? '', setFlow)
       // } else {
