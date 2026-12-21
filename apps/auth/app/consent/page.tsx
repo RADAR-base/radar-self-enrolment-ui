@@ -8,10 +8,6 @@ import { withBasePath } from "@radar/shared/util/links";
 import { AuthCard, AuthLoading } from "@/app/_components/authCard";
 
 
-function userIsParticipant(userSession: any): boolean {
-  return userSession?.identity?.schema_id == "subject"
-}
-
 function getUserSession(setSession: (value: any) => void) {
   fetch(withBasePath('/auth/api/ory/whoAmI'), {cache: 'no-store'}).then(
     (response) => {
@@ -195,11 +191,11 @@ export default function Page() {
   const accept = (grantScopes?: string[]) => send('accept', grantScopes ?? scopes)
   const reject = () => send('reject', scopes)
 
-  // Clients whose consent is granted without asking (unchanged behaviour)
-  const autoAccept = (scopes.length > 0) && (!!userSession) && (
-    userIsParticipant(userSession) &&
-    (consent?.client?.client_id == 'SEP') ||
-    (consent?.client?.client_id == 'aRMT'))
+  // Grant without asking when Hydra says so: `skip` means this user already
+  // consented and asked to be remembered; `client.skip_consent` is set on
+  // first-party clients in their Hydra registration.
+  const autoAccept = (scopes.length > 0) && (!!userSession) &&
+    (consent?.skip === true || consent?.client?.skip_consent === true)
 
   useEffect(() => {
     if (consentChallenge == "") {
