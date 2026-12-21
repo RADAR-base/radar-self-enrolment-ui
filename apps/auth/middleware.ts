@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { basePathFromEnv } from "@radar/shared/util/links"
+import { STUDY_COOKIE, STUDY_HEADER, isStudyId, studyFromReturnUrl } from "@/lib/branding"
 
 function generateCspHeaders(nonce: string): string {
   return [
@@ -31,17 +32,56 @@ function publicPrefixes(): string[] {
     .sort((a, b) => b.length - a.length)
 }
 
+// Pages reached through OAuth: the request comes from an app, not a study
+const OAUTH_PAGES = ["/oauth-login", "/consent"]
+
+type StudyContext = { study?: string; remember: boolean }
+
+/**
+ * Which study's branding a page should use:
+ *  1. ?study=<id>
+ *  2. the study a ?redirect_to / ?return_to URL leads back to; a return URL that
+ *     is not a study page (e.g. an OAuth login) means no study
+ *  3. none on OAuth pages
+ *  4. otherwise the study remembered from earlier in this visit
+ * Only the id comes from the request; the branding itself is looked up server-side.
+ */
+function studyContext(request: NextRequest, innerPath: string): StudyContext {
+  const params = request.nextUrl.searchParams
+  const explicit = params.get("study")
+  if (explicit !== null) return { study: isStudyId(explicit) ? explicit : undefined, remember: true }
+  for (const key of ["redirect_to", "return_to"]) {
+    const value = params.get(key)
+    if (value) {
+      const study = studyFromReturnUrl(value, request.url, basePathFromEnv())
+      return { study, remember: study !== undefined }
+    }
+  }
+  if (OAUTH_PAGES.includes(innerPath)) return { remember: false }
+  const remembered = request.cookies.get(STUDY_COOKIE)?.value
+  return { study: isStudyId(remembered) ? remembered : undefined, remember: false }
+}
+
 export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-nonce", nonce)
+  // Never trust a study header sent by the browser
+  requestHeaders.delete(STUDY_HEADER)
 
   const pathname = request.nextUrl.pathname
   const prefix = publicPrefixes().find((p) => pathname === p || pathname.startsWith(p + "/"))
+  const innerPath = prefix ? (pathname.slice(prefix.length) || "/") : pathname
+
+  // Pages only: API calls and static files are not branded
+  const isPage = !innerPath.startsWith("/api/") && !innerPath.startsWith("/_next/") && !/\.[A-Za-z0-9]+$/.test(innerPath)
+  const study = isPage ? studyContext(request, innerPath) : undefined
+  if (study?.study) requestHeaders.set(STUDY_HEADER, study.study)
+
   let response: NextResponse
   if (prefix) {
     const url = request.nextUrl.clone()
-    url.pathname = pathname.slice(prefix.length) || "/"
+    url.pathname = innerPath
     // The internal API is for the portal, which calls the service directly without
     // the public prefix. Requests that came in through the ingress never reach it.
     if (url.pathname === "/api/internal" || url.pathname.startsWith("/api/internal/")) {
@@ -52,6 +92,16 @@ export async function middleware(request: NextRequest) {
     response = NextResponse.next({ request: { headers: requestHeaders } })
   }
   response.headers.set("Content-Security-Policy", generateCspHeaders(nonce))
+  if (study?.remember) {
+    const cookie = {
+      path: `${basePathFromEnv()}/auth`,
+      httpOnly: true,
+      sameSite: "lax" as const,
+      secure: request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https",
+    }
+    if (study.study) response.cookies.set(STUDY_COOKIE, study.study, cookie)
+    else response.cookies.delete({ name: STUDY_COOKIE, ...cookie })
+  }
   return response
 }
 

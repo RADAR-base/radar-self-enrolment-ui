@@ -16,6 +16,20 @@ export class FallbackProtocolRepository implements StudyProtocolRepository {
         this.primary = repositoryType === "LOCAL" ? this.localRepo : this.githubRepo;
     }
 
+    /**
+     * The study's own protocol from GitHub or local definitions, or undefined if
+     * there is none. Unlike getStudyProtocol, never falls back to the default study.
+     */
+    async getExistingStudyProtocol(studyId: string): Promise<StudyProtocol | undefined> {
+        for (const repo of [this.primary, this.primary === this.localRepo ? this.githubRepo : this.localRepo]) {
+            try {
+                const protocol = await repo.getStudyProtocol(studyId);
+                if (protocol) return protocol;
+            } catch (_) { }
+        }
+        return undefined;
+    }
+
     async getStudyProtocol(studyId: string): Promise<StudyProtocol | undefined> {
         const repoType = this.primary instanceof GitHubProtocolRepository ? "GITHUB" : "LOCAL";
         console.log("[FallbackProtocolRepository] getStudyProtocol:start", {

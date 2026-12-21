@@ -1,4 +1,4 @@
-import { createTheme, alpha } from '@mui/material/styles';
+import { createTheme, alpha, ThemeOptions } from '@mui/material/styles';
 import './configOverrides';
 
 // RADAR-base brand colours (from the logo). Navy carries text and actions
@@ -32,7 +32,7 @@ const fontFamily = [
   'sans-serif',
 ].join(',')
 
-export const defaultTheme = createTheme({
+export const defaultThemeOptions: ThemeOptions = {
   palette: {
     mode: 'light',
     background: {
@@ -116,23 +116,24 @@ export const defaultTheme = createTheme({
       defaultProps: {
         disableElevation: true,
       },
+      // Colours come from the theme palette, so a study's colours apply here too
       styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           minHeight: 44,
           paddingInline: 20,
           '&.Mui-focusVisible': {
-            outline: `3px solid ${alpha(brand.blue, 0.5)}`,
+            outline: `3px solid ${alpha(theme.palette.primary.main, 0.4)}`,
             outlineOffset: 2,
           },
-        },
-        outlined: {
-          borderColor: border,
-          color: text.primary,
+        }),
+        outlined: ({ theme }) => ({
+          borderColor: theme.palette.divider,
+          color: theme.palette.text.primary,
           '&:hover': {
-            borderColor: brand.navy,
-            backgroundColor: alpha(brand.navy, 0.04),
+            borderColor: theme.palette.primary.main,
+            backgroundColor: alpha(theme.palette.primary.main, 0.04),
           },
-        },
+        }),
       },
     },
     MuiTextField: {
@@ -142,22 +143,22 @@ export const defaultTheme = createTheme({
     },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           backgroundColor: '#ffffff',
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: '#c5ccd5',
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: text.secondary,
+            borderColor: theme.palette.text.secondary,
           },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: brand.navy,
+            borderColor: theme.palette.primary.main,
             borderWidth: 2,
           },
           '&.Mui-focused': {
-            boxShadow: `0 0 0 3px ${alpha(brand.blue, 0.25)}`,
+            boxShadow: `0 0 0 3px ${alpha(theme.palette.primary.main, 0.18)}`,
           },
-        },
+        }),
       },
     },
     MuiLink: {
@@ -165,15 +166,15 @@ export const defaultTheme = createTheme({
         underline: 'hover',
       },
       styleOverrides: {
-        root: {
-          color: brand.navyLight,
+        root: ({ theme }) => ({
+          color: theme.palette.primary.main,
           fontWeight: 500,
           '&:focus-visible': {
-            outline: `3px solid ${alpha(brand.blue, 0.5)}`,
+            outline: `3px solid ${alpha(theme.palette.primary.main, 0.4)}`,
             outlineOffset: 2,
             borderRadius: 2,
           },
-        },
+        }),
       },
     },
     MuiPaper: {
@@ -214,6 +215,24 @@ export const defaultTheme = createTheme({
       },
     },
   },
-})
+}
+
+export const defaultTheme = createTheme(defaultThemeOptions)
+
+/**
+ * The default theme with a study's colours, shape and fonts merged over it.
+ * Component overrides are deliberately not taken from the study, so the
+ * sign-in controls always look and behave the same.
+ */
+export function createStudyTheme(study?: ThemeOptions) {
+  if (!study) return defaultTheme
+  // Only keys the study sets: a key set to undefined would replace the default
+  const picked = Object.fromEntries(
+    (['palette', 'shape', 'typography'] as const)
+      .filter((key) => study[key] != null)
+      .map((key) => [key, study[key]])
+  )
+  return createTheme(defaultThemeOptions, picked)
+}
 
 export default defaultTheme
