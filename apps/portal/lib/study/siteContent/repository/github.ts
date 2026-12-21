@@ -1,4 +1,4 @@
-import { GithubService } from "@/lib/github/services/github-service"
+import githubService, { GithubService } from "@/lib/github/services/github-service"
 import { WebsitePageContent } from "../index"
 import { PageRepository } from "./interface"
 import { REMOTE_DEFINITIONS_CONFIG } from "@/lib/github/config/github-config"
@@ -7,7 +7,8 @@ export class GitHubPageRepository implements PageRepository {
     private githubService: GithubService
 
     constructor() {
-        this.githubService = new GithubService()
+        // Shared, so its cache lasts between requests
+        this.githubService = githubService
     }
 
     async getAllStudyIds(): Promise<string[]> {

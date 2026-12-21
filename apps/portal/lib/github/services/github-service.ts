@@ -1,12 +1,17 @@
 import { GITHUB_CONFIG } from "../config/github-config"
-import { CachedRecord, CachedRetriever } from "../utils/cached-record"
 import { DataCache, DataCacheOptions } from "../utils/data-cache"
 import { NoContentError } from "../utils/errors/NoContentError"
 
 import githubClient from "./github-client"
 
+// File contents are fetched by blob URL, which contains the content's SHA: a
+// changed file gets a new URL when the tree refreshes, so a cached entry never
+// goes stale. Keep them long (bounded by CACHE_SIZE) so pages keep working
+// while GitHub is unavailable.
+const BLOB_CACHE_DURATION = 24 * 60 * 60 * 1000
+
 const options: DataCacheOptions = {
-  cacheDuration: GITHUB_CONFIG.CACHE_DURATION,
+  cacheDuration: Math.max(GITHUB_CONFIG.CACHE_DURATION, BLOB_CACHE_DURATION),
   maxSize: GITHUB_CONFIG.CACHE_SIZE,
 }
 
@@ -40,71 +45,69 @@ const definitionsRepo = `${orgName}/${GITHUB_CONFIG.REPOSITORY_NAME}`
 const definitionsBranch = GITHUB_CONFIG.DEFINITIONS_BRANCH
 
 export class GithubService {
+  // File contents, keyed by GitHub blob URL (see BLOB_CACHE_DURATION)
   private dataCache: DataCache<string, string>
-  private cachedRecord: CachedRecord<string, string, string>
+
+  // The definitions repository's file tree: the same for every study, so it is
+  // fetched once per CACHE_DURATION and each study's files are filtered from it
+  private tree?: { response: TreeResponse, fetchTime: number }
+  private treeRequest?: Promise<TreeResponse>
 
   constructor() {
     this.dataCache = new DataCache<string, string>(
       githubClient.getData,
       options,
     )
-    this.cachedRecord = new CachedRecord(
-      this.getPageDefinitionsMap,
-      options.cacheDuration,
-    )
   }
 
+  /** Files whose path contains the first finder (usually a study id): file name → blob URL. */
   async getDefinitionUriMap(
     ...projectFinders: string[]
   ): Promise<Map<string, string>> {
-    return this.cachedRecord.retrieveMap(...projectFinders)
-  }
-
-  async getDefinitionFileUrl(fileName: string): Promise<string | undefined> {
-    return this.cachedRecord.retrieveValue(fileName)
+    const [projectName] = projectFinders
+    return this.extractFileUrlMap(await this.getTree(), projectName)
   }
 
   async getProjectDirectoriesMap(): Promise<Map<string, string>> {
-    const shaUrl = this.SHAUrl()
-    const content = await this.fetchDataWithoutCache(shaUrl)
+    return this.extractProjectDirectoryMap(await this.getTree(), "projects")
+  }
+
+  /**
+   * The repository tree, from cache while it is younger than CACHE_DURATION.
+   * Concurrent callers share one request. If GitHub fails (e.g. rate limit) and
+   * an older tree exists, that is used rather than failing the page.
+   */
+  private async getTree(): Promise<TreeResponse> {
+    if (this.tree && Date.now() - this.tree.fetchTime < GITHUB_CONFIG.CACHE_DURATION) {
+      return this.tree.response
+    }
+    if (!this.treeRequest) {
+      this.treeRequest = this.fetchTree()
+        .then((response) => {
+          this.tree = { response, fetchTime: Date.now() }
+          return response
+        })
+        .catch((error) => {
+          if (this.tree) {
+            console.warn(`Using cached definitions tree; refresh failed: ${error}`)
+            return this.tree.response
+          }
+          throw error
+        })
+        .finally(() => {
+          this.treeRequest = undefined
+        })
+    }
+    return this.treeRequest
+  }
+
+  private async fetchTree(): Promise<TreeResponse> {
+    const content = await this.fetchDataWithoutCache(this.SHAUrl())
     const data = JSON.parse(JSON.stringify(content))
     const sha = this.findPathTo(data, "tree", "sha")
     const apiUrl = `${GITHUB_CONFIG.API_URL}/repos/${definitionsRepo}/git/trees/${sha}?recursive=true`
-
     const treeContent = await this.fetchDataWithoutCache(apiUrl)
-    const treeResponse = JSON.parse(JSON.stringify(treeContent)) as TreeResponse
-
-    return this.extractProjectDirectoryMap(treeResponse, "projects")
-  }
-
-  private getPageDefinitionsMap: CachedRetriever<string, string, string> =
-    async (...dependencies: string[]) => {
-      const [projectName, definitionsFor, version] = dependencies
-      const shaUrl = this.SHAUrl()
-      const content = await this.fetchDataWithoutCache(shaUrl)
-      const data = JSON.parse(JSON.stringify(content))
-      const sha = this.findPathTo(data, "tree", "sha")
-      const apiUrl = `${GITHUB_CONFIG.API_URL}/repos/${definitionsRepo}/git/trees/${sha}?recursive=true`
-      return await this.getDefinitionDirectories(
-        apiUrl,
-        projectName,
-        definitionsFor,
-        version,
-      )
-    }
-
-  private async getDefinitionDirectories(
-    apiUrl: string,
-    projectName: string,
-    definitionsFor: string,
-    version: string,
-  ): Promise<Map<string, string>> {
-    const content = await this.fetchDataWithoutCache(apiUrl) // check again
-    const treeResponse = JSON.parse(JSON.stringify(content)) as TreeResponse
-    return this.extractFileUrlMap(
-      treeResponse,
-      projectName
-    )
+    return JSON.parse(JSON.stringify(treeContent)) as TreeResponse
   }
 
   private SHAUrl(): string {
@@ -172,11 +175,9 @@ export class GithubService {
     projectId: string,
     fileNameSubset: string,
   ): Promise<string | undefined> {
-    await this.getDefinitionUriMap(projectId, fileNameSubset, "json")
     const fileName = `${fileNameSubset}.json`
-
     const definitionFileUrl: string | undefined =
-      await this.getDefinitionFileUrl(fileName)
+      (await this.getDefinitionUriMap(projectId, fileNameSubset, "json")).get(fileName)
 
     if (definitionFileUrl !== undefined) {
       return await this.fetchGithubContent(definitionFileUrl, true)
@@ -239,4 +240,6 @@ export class GithubService {
   }
 }
 
-export default new GithubService()
+/** One instance for the whole server, so its caches last between requests. */
+const githubService = new GithubService()
+export default githubService
