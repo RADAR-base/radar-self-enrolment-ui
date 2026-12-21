@@ -5,6 +5,8 @@ import { useState, useEffect } from "react"
 
 interface LogoutProps {
   onLogout?: () => void
+  label?: string
+  fullWidth?: boolean
 }
 
 export function LogoutButton(props: LogoutProps) {
@@ -27,7 +29,9 @@ export function LogoutButton(props: LogoutProps) {
   }
 
   return <Button
-    color="error"
+    variant="outlined"
+    size="large"
+    fullWidth={props.fullWidth}
     onClick={() => {
       logout().then(
         (res) => {
@@ -38,6 +42,6 @@ export function LogoutButton(props: LogoutProps) {
       )
     }}
   >
-    Logout
+    {props.label ?? 'Sign out'}
   </Button>
 }

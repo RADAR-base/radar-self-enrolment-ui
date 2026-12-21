@@ -1,7 +1,7 @@
 "use client";
 import Register from "@/app/_components/register";
-import { Card } from '@mui/material';
+import { AuthCard } from "@/app/_components/authCard";
 
 export default function Page() {
-  return <Card sx={{width: 380}}><Register /></Card>
+  return <AuthCard title="Create an account"><Register /></AuthCard>
 }

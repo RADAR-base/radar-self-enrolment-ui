@@ -61,32 +61,33 @@ export function RecoveryCodeComponent(props: RecoveryCodeComponentProps) {
 
   return (
     <form onSubmit={formik.handleSubmit}>
-    <Box display={'flex'} flexDirection={'column'} gap={4}>
-      <Box>
-      <Typography>An email has been sent containing a recovery code. Please enter it in the box below</Typography>
-      </Box>
+    <Box display={'flex'} flexDirection={'column'} gap={3}>
+      <Typography variant="body2" color="text.secondary">
+        We&apos;ve sent a code to {emailFromFlow(props.flow) ?? 'your email address'}. Enter it below. If you can&apos;t find it, check your spam folder.
+      </Typography>
       <TextField
               fullWidth
               id="code"
               name="code"
-              label="Recovery Code"
+              label="Recovery code"
+              autoFocus
               value={formik.values.code}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               slotProps={{htmlInput: {'inputMode': 'numeric'}, input: {inputMode: 'numeric'}}}
-              helperText={<Typography variant="overline" component={'span'} color="error">{formik.errors.code?.toString()}</Typography>}
+              helperText={formik.errors.code?.toString()}
               error={(formik.errors.code != undefined)}
               autoComplete='one-time-code'
               />
-      <Box display={'flex'} flexDirection={'row'} justifyContent={'space-between'} width={'100%'}>
-        <Button color="primary" variant="contained" onClick={onBackClick}>
+      <Button color="primary" variant="contained" size="large" fullWidth type="submit" disabled={formik.isSubmitting || disabled}>
+        Continue
+      </Button>
+      <Box display="flex" justifyContent="space-between">
+        <Button variant="text" onClick={onBackClick} sx={{ color: 'text.secondary', fontWeight: 500 }}>
           Back
         </Button>
-        <Button color="primary" variant="contained" onClick={onResendClick} disabled={disabled}>
-          Resend Code
-        </Button>
-        <Button color="primary" variant="contained" type="submit" disabled={formik.isSubmitting || disabled}>
-          Submit
+        <Button variant="text" onClick={onResendClick} disabled={disabled}>
+          Resend code
         </Button>
       </Box>
     </Box>

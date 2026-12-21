@@ -1,7 +1,6 @@
 import { IOryRecoveryFlow, IOryErrorFlow } from "@radar/shared/types/ory"
 import { createRecoveryFlow, getRecoveryFlow } from "@/lib/kratos"
 import { RecoveryPageComponent } from "@/app/_components/recovery/page"
-import { Container, Box } from "@mui/material"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { withBasePath } from "@radar/shared/util/links"
@@ -43,13 +42,5 @@ export default async function Page({
     redirect(withBasePath('/'))
   }
 
-  return (
-    <main>
-      <Container maxWidth="lg" disableGutters>
-      <Box marginTop={2} marginBottom={2} marginRight={"auto"} marginLeft={"auto"} maxWidth={600} justifySelf={'center'} width='100%'>
-          <RecoveryPageComponent flow={flow}></RecoveryPageComponent>
-        </Box>
-      </Container>
-    </main>
-    )
-  }
+  return <RecoveryPageComponent flow={flow} />
+}

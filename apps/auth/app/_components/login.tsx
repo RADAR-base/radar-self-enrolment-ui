@@ -1,6 +1,6 @@
 "use client"
 import { useRouter } from 'next/navigation'
-import { Box, Button, Link, Stack, TextField, Typography } from "@mui/material"
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from "@mui/material"
 import React, { useContext, useEffect, useState } from "react"
 import { useFormik } from "formik"
 import { withBasePath } from "@radar/shared/util/links"
@@ -118,9 +118,12 @@ export function LoginComponent(props: LoginProps) {
 
   return (
     <form onSubmit={formik.handleSubmit}>
-        <Stack spacing={4} alignItems="flex-start">
-        <Typography variant='h1'>Sign In</Typography>
-        {errorText && <Typography variant='overline' color='error'>{errorText}</Typography>}
+        <Stack spacing={3} alignItems="stretch" textAlign="left">
+        <Box>
+          <Typography variant='h1'>Sign in</Typography>
+          <Typography variant='body2' color='text.secondary' mt={1}>Use the email and password for your account.</Typography>
+        </Box>
+        {errorText && <Alert severity='error'>{errorText}</Alert>}
         <TextField
             fullWidth
             autoFocus
@@ -144,15 +147,15 @@ export function LoginComponent(props: LoginProps) {
             error={formik.touched.password && Boolean(formik.errors.password)}
             autoComplete='current-password'
             />
-        <Link href={'recovery'}>Forgot password?</Link>
-        <Box display={'flex'} flexDirection={'row'} justifyContent={'space-between'} width={'100%'}>
-          <Button color="primary" variant="contained" onClick={() => router.back()}>
-              Back
-          </Button>
-          <Button color="primary" variant="contained" type="submit" disabled={formik.isSubmitting || (flow==undefined)}>
-              Login
-          </Button>
+        <Box display='flex' justifyContent='flex-end' mt={-1.5}>
+          <Link href={'recovery'} variant='body2'>Forgot password?</Link>
         </Box>
+        <Button color="primary" variant="contained" type="submit" size="large" fullWidth disabled={formik.isSubmitting || (flow==undefined)}>
+            {formik.isSubmitting ? 'Signing in…' : 'Sign in'}
+        </Button>
+        <Button variant="text" onClick={() => router.back()} sx={{ alignSelf: 'center', color: 'text.secondary', fontWeight: 500 }}>
+            Back
+        </Button>
         </Stack>
     </form>
 )}

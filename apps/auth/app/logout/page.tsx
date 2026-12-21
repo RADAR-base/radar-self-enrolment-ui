@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
 import { withBasePath } from '@radar/shared/util/links'
+import { AuthCard, AuthLoading } from '@/app/_components/authCard'
 
 async function logout(): Promise<Response> {
   const flowResponse = await fetch(withBasePath('/auth/api/ory/logout/browser'))
@@ -26,5 +27,5 @@ export default function Page() {
     })
   }, [])
 
-  return <div></div>
+  return <AuthCard><AuthLoading label="Signing you out…" /></AuthCard>
 }

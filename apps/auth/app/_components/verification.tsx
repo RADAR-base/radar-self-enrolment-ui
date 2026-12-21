@@ -1,6 +1,6 @@
 "use client"
-import { Box, Button, CircularProgress, Container, Link, Stack, TextField, Typography } from '@mui/material';
-import { RadarCard } from '@radar/shared/ui/card';
+import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { AuthCard, AuthLoading } from './authCard';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useContext, useEffect, useState } from 'react';
 import { withBasePath } from '@radar/shared/util/links';
@@ -63,31 +63,34 @@ function EmailSentComponent(props: EmailSentComponentProps): React.ReactElement<
 
   return (
     <form onSubmit={formik.handleSubmit}>
-    <Box display={'flex'} flexDirection={'column'} gap={4}>
-      {errorText && <Typography variant='overline' color='error'>{errorText}</Typography>}
-      <Typography>An email has been sent to you containing a verification code. Please enter it in the box below. If you cannot find it, please look in your email’s junk/spam folder. Please note, this code expires after 60 minutes.</Typography>
+    <Box display={'flex'} flexDirection={'column'} gap={3}>
+      {errorText && <Alert severity='error'>{errorText}</Alert>}
+      <Typography variant='body2' color='text.secondary'>
+        We&apos;ve emailed you a verification code. Enter it below. If you can&apos;t find it, check your spam folder. The code expires after 60 minutes.
+      </Typography>
       <TextField
               fullWidth
               id="code"
               name="code"
-              label="Verification Code"
+              label="Verification code"
+              autoFocus
               value={formik.values.code}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               slotProps={{htmlInput: {'inputMode': 'numeric'}, input: {inputMode: 'numeric'}}}
-              helperText={<Typography variant="overline" component={'span'} color="error">{formik.errors.code?.toString()}</Typography>}
+              helperText={formik.errors.code?.toString()}
               error={(formik.errors.code != undefined)}
               autoComplete='one-time-code'
               />
-      <Box display={'flex'} flexDirection={'row'} justifyContent={'space-between'} width={'100%'}>
-        <Button color="primary" variant="contained" onClick={() => {router.back()}}>
+      <Button color="primary" variant="contained" size="large" fullWidth type="submit" disabled={formik.isSubmitting}>
+        Verify
+      </Button>
+      <Box display="flex" justifyContent="space-between">
+        <Button variant="text" onClick={() => {router.back()}} sx={{ color: 'text.secondary', fontWeight: 500 }}>
           Back
         </Button>
-        <Button color="primary" variant="contained" onClick={resendCode} disabled={formik.isSubmitting}>
-          Resend Code
-        </Button>
-        <Button color="primary" variant="contained" type="submit" disabled={formik.isSubmitting}>
-          Submit
+        <Button variant="text" onClick={resendCode} disabled={formik.isSubmitting}>
+          Resend code
         </Button>
       </Box>
     </Box>
@@ -99,10 +102,7 @@ interface PassedChallengeComponentProps {}
 
 function PassedChallengeComponent(props: PassedChallengeComponentProps): React.ReactElement<any> {
   return (
-    <Box display={'flex'} flexDirection={'column'} gap={4}>
-      <Typography>You have successfully verified your account</Typography>
-      <Button href={'portal'}>Continue</Button>
-    </Box>
+    <Alert severity='success'>Your email address is verified.</Alert>
     )
 }
 
@@ -114,13 +114,13 @@ interface VerificationComponentProps {
 export function VerificationComponent(props: VerificationComponentProps): React.ReactElement<any> {
   const pathname = usePathname()
   const [flow, setFlow] = useState<IOryVerificationFlow | undefined>(props.flow)
-  const [content, setContent] = useState<React.ReactElement<any>>(<CircularProgress style={{alignSelf: 'center'}}/>)
+  const [content, setContent] = useState<React.ReactElement<any>>(<AuthLoading label='Loading…' />)
   useEffect(() => {
     if (flow) {
       window.history.replaceState(null, '', withBasePath(pathname + '?flow=' + flow.id))
       switch (flow.state) {
         case 'choose_method':
-          setContent(<CircularProgress style={{alignSelf: 'center'}}/>)
+          setContent(<AuthLoading label='Sending your code…' />)
           break
         case 'sent_email':
           setContent(<EmailSentComponent flow={flow} setFlow={setFlow} />)
@@ -131,18 +131,15 @@ export function VerificationComponent(props: VerificationComponentProps): React.
           setContent(<PassedChallengeComponent />)
           break
         default:
-          setContent(<CircularProgress style={{alignSelf: 'center'}}/>)
+          setContent(<AuthLoading label='Loading…' />)
           break
       }
     }
   }, [flow])
 
   return (
-    <RadarCard>
-      <Box padding={4} display={'flex'} flexDirection={'column'} textAlign={'left'} gap={4}>
-        <Typography variant='h1'>Verify Account</Typography>
-        {content}
-      </Box>
-    </RadarCard>
+    <AuthCard title='Verify your email'>
+      {content}
+    </AuthCard>
   )
 }

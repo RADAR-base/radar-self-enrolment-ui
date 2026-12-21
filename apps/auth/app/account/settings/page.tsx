@@ -2,8 +2,7 @@
 import { IOrySettingsFlow } from '@radar/shared/types/ory';
 import { createSettingsFlow, getSettingsFlow } from '@/lib/kratos';
 import SettingsComponent from '@/app/_components/settings';
-import { RadarCard } from '@radar/shared/ui/card';
-import { Box, Container } from '@mui/material';
+import { AuthCard } from '@/app/_components/authCard';
 import { withBasePath } from '@radar/shared/util/links';
 import { cookies } from 'next/headers';
 
@@ -31,17 +30,9 @@ export default async function Page({
     }
   }
 
-  return ( 
-    <main>
-      <Container maxWidth="lg" disableGutters>
-        <Box marginTop={2} marginBottom={2} marginRight={"auto"} marginLeft={"auto"} maxWidth={600} justifySelf={'center'} width='100%'>
-          <RadarCard>
-            <Box padding={4}>
-              <SettingsComponent flow={flow} redirectTo={withBasePath('/auth/account/settings/success')} />
-            </Box>
-          </RadarCard>
-        </Box>
-      </Container>
-    </main>
+  return (
+    <AuthCard>
+      <SettingsComponent flow={flow} redirectTo={withBasePath('/auth/account/settings/success')} />
+    </AuthCard>
   )
 }

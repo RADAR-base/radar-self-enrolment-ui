@@ -1,7 +1,5 @@
-import { Box, Typography } from "@mui/material"
+import { Alert } from "@mui/material"
 
 export function SuccessComponent() {
-  return <Box>
-    <Typography variant="body1">You have successfully entered the recovery code</Typography>
-  </Box>
+  return <Alert severity="success">Code accepted. Taking you to set a new password…</Alert>
 }

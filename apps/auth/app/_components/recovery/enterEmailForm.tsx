@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import { IOryErrorFlow, IOryRecoveryFlow } from "@radar/shared/types/ory";
-import { Stack, Typography, TextField, Box, Button } from "@mui/material";
+import { Stack, Typography, TextField, Button } from "@mui/material";
 import { useFormik } from "formik";
 import { ChangeEventHandler, FocusEventHandler, FormEventHandler } from "react";
 import { errorTextFromFlow, FlowErrors } from "../displayErrors";
@@ -8,11 +8,6 @@ import { RecoveryEmailFormValues } from "./recovery.interfaces";
 import { SubmitRecoveryEmail } from "./requests";
 
 
-function HelperText({children}: {children: React.ReactNode}) {
-  return <Typography variant="overline" component={'span'} color="error">
-    {children}
-  </Typography>
-}
 
 interface RecoveryEmailFormProps {
   values: RecoveryEmailFormValues,
@@ -30,8 +25,10 @@ function RecoveryEmailForm({
 
   return (
     <form onSubmit={onSubmit}>
-      <Stack spacing={4} alignItems="flex-start">
-        <Typography>Please enter the email address for the account you wish to recover</Typography>
+      <Stack spacing={3}>
+        <Typography variant="body2" color="text.secondary">
+          Enter the email address for your account and we&apos;ll send you a code to reset your password.
+        </Typography>
         <TextField
             fullWidth
             id="email"
@@ -40,17 +37,17 @@ function RecoveryEmailForm({
             value={values.email}
             onChange={onChange}
             onBlur={onBlur}
-            helperText={<HelperText>{errors?.fields['email']}</HelperText>}
+            helperText={errors?.fields['email']}
+            autoComplete="email"
+            autoFocus
             error={(errors?.fields['email'] != undefined)}
             />
-          <Box display={'flex'} flexDirection={'row'} justifyContent={'space-between'} width={'100%'}>
-            <Button color="primary" variant="contained" onClick={onBackClick}>
-                Back
-            </Button>
-            <Button color="primary" variant="contained" type="submit" disabled={disabled}>
-                Submit
-            </Button>
-          </Box>
+          <Button color="primary" variant="contained" size="large" fullWidth type="submit" disabled={disabled}>
+            Send reset code
+          </Button>
+          <Button variant="text" onClick={onBackClick} sx={{ alignSelf: 'center', color: 'text.secondary', fontWeight: 500 }}>
+            Back
+          </Button>
         </Stack>
     </form>)
 }

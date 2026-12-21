@@ -1,4 +1,5 @@
-import { Card, CardContent, Link, Typography } from "@mui/material"
+import { Button } from "@mui/material"
+import { AuthCard } from "@/app/_components/authCard"
 import { withBasePath } from "@radar/shared/util/links"
 
 // Kratos' error ui_url ({BASEPATH}/error, redirected here by the portal) receives ?id=<error id>.
@@ -19,12 +20,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const { id } = await searchParams
   const error = id ? await getKratosError(id) : null
   return (
-    <Card sx={{ width: 380 }}>
-      <CardContent>
-        <Typography variant="h1" gutterBottom>Something went wrong</Typography>
-        <Typography gutterBottom>{error?.reason ?? error?.message ?? "An unexpected error occurred. Please try again."}</Typography>
-        <Link href={withBasePath("/auth/login")}>Back to sign in</Link>
-      </CardContent>
-    </Card>
+    <AuthCard
+      title="Something went wrong"
+      subtitle={error?.reason ?? error?.message ?? "An unexpected error occurred. Please try again."}
+    >
+      <Button variant="contained" size="large" fullWidth href={withBasePath("/auth/login")}>Back to sign in</Button>
+    </AuthCard>
   )
 }

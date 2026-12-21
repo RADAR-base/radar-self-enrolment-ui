@@ -1,22 +1,12 @@
-import { Alert, AlertTitle, Box, Container, Typography } from '@mui/material'
-import { RadarCard } from '@radar/shared/ui/card'
+import { Alert } from '@mui/material'
+import { AuthCard } from '@/app/_components/authCard'
 
 export default function Page() {
   return (
-    <main>
-      <Container maxWidth="lg" disableGutters>
-        <Box marginTop={2} marginBottom={2} marginRight={"auto"} marginLeft={"auto"} maxWidth={600} justifySelf={'center'} width='100%'>
-          <RadarCard>
-            <Box padding={4} display="flex" flexDirection="column" gap={3} textAlign="left">
-              <Typography variant="h2">Account verified</Typography>
-              <Alert severity="success" variant="outlined">
-                <AlertTitle>Success</AlertTitle>
-                Your account has been verified successfully.
-              </Alert>
-            </Box>
-          </RadarCard>
-        </Box>
-      </Container>
-    </main>
+    <AuthCard title="Email verified">
+      <Alert severity="success">
+        Your email address has been verified.
+      </Alert>
+    </AuthCard>
   )
 }

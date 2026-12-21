@@ -2,10 +2,10 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useContext, useEffect, useState } from "react"
 import { IOryRecoveryFlow, IOryErrorFlow } from "@radar/shared/types/ory"
-import { CircularProgress, Box, Typography } from "@mui/material"
+import { Alert } from "@mui/material"
 import { ParticipantContext } from "@radar/shared/auth/provider.client"
 import { withBasePath } from "@radar/shared/util/links"
-import { RadarCard } from "@radar/shared/ui/card"
+import { AuthCard, AuthLoading } from "../authCard"
 import { EnterEmailRecoveryComponent } from "./enterEmailForm"
 import { RecoveryCodeComponent } from "./enterCodeForm"
 import { ErrorComponent } from "./errorComponent"
@@ -19,7 +19,7 @@ interface RecoveryPageComponentProps {
 export function RecoveryPageComponent(props: RecoveryPageComponentProps): React.ReactElement<any> {
   const [flow, setFlow] = useState<IOryRecoveryFlow | IOryErrorFlow | undefined>(props.flow)
   const [errors, setErrors] = useState<FlowErrors>()
-  const [content, setContent] = useState<React.ReactElement<any>>(<CircularProgress style={{alignSelf: 'center'}}/>)
+  const [content, setContent] = useState<React.ReactElement<any>>(<AuthLoading label="Loading…" />)
   const userSession = useContext(ParticipantContext)
   const pathname = usePathname()
   const router = useRouter()
@@ -81,7 +81,7 @@ export function RecoveryPageComponent(props: RecoveryPageComponentProps): React.
             router.replace('./account/settings')
             break
           default:
-            setContent(<CircularProgress style={{alignSelf: 'center'}}/>)
+            setContent(<AuthLoading label="Loading…" />)
             break
         }
       } else {
@@ -111,12 +111,9 @@ export function RecoveryPageComponent(props: RecoveryPageComponentProps): React.
   }, [flow, flowId])
 
   return (
-    <RadarCard>
-      <Box padding={4} display={'flex'} flexDirection={'column'} textAlign={'left'} gap={2}>
-        <Typography variant='h1'>Recover Account</Typography>
-        {errors?.general && <Typography variant='overline' color='error'>{errors.general}</Typography>}
-        {content}
-      </Box>
-    </RadarCard>
+    <AuthCard title="Reset your password">
+      {errors?.general && <Alert severity="error">{errors.general}</Alert>}
+      {content}
+    </AuthCard>
   )
 }

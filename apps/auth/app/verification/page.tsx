@@ -1,7 +1,6 @@
 import { completeVerificationFlow, createVerificationFlow, getVerificationFlow, whoAmI } from "@/lib/kratos"
 import { getCsrfToken } from "@radar/shared/auth/util"
 import { VerificationComponent } from "@/app/_components/verification"
-import { Container, Box } from "@mui/material"
 import { cookies } from "next/headers"
 import { OrySession } from "@radar/shared/auth/types"
 import { redirect } from "next/navigation"
@@ -56,13 +55,5 @@ export default async function Page({
     }
   }
 
-  return (
-    <main>
-      <Container maxWidth="lg" disableGutters>
-        <Box marginTop={2} marginBottom={2} maxWidth={600} justifySelf={'center'} width='100%'>
-          <VerificationComponent flow={flow} />
-        </Box>
-      </Container>
-    </main>
-    )
-  }
+  return <VerificationComponent flow={flow} />
+}

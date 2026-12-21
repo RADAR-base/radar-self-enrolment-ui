@@ -1,27 +1,25 @@
 "use client"
-import { Box, Button, Typography } from "@mui/material";
+import { Button, Stack } from "@mui/material";
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { useState, useEffect, type JSX } from 'react';
 import { withBasePath } from '@radar/shared/util/links';
 import { LogoutButton } from "@/app/_components/logout";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { RadarCard } from "@radar/shared/ui/card";
+import { AuthCard, AuthLoading } from "@/app/_components/authCard";
 
 function LoginWithCurrentAccountForm(props: {userSession: any, loginChallenge: string}) {
   const router = useRouter()
-  return (      
-    <Box 
-      display="flex"
-      height={'100%'}
-      flexDirection={'column'}
-      gap={2}
-      p={4}>
-      <Typography variant="h2">Login</Typography>
-      <Typography>Log in to [app] as {props.userSession.identity.traits.email}</Typography>
-      <Button onClick={() => acceptWithCurrentAccount(props.loginChallenge, router)}>Sign in</Button>
-      <LogoutButton />
-    </Box>)
+  const email = props.userSession.identity.traits.email
+  return (
+    <AuthCard title="Continue to the app?" subtitle={<>You&apos;re signed in as <strong>{email}</strong>.</>}>
+      <Stack spacing={1.5}>
+        <Button variant="contained" size="large" fullWidth onClick={() => acceptWithCurrentAccount(props.loginChallenge, router)}>
+          Continue as {email}
+        </Button>
+        <LogoutButton label="Use a different account" fullWidth />
+      </Stack>
+    </AuthCard>)
 }
 
 function getUserSession(setSession: (value: any) => void) {
@@ -79,13 +77,6 @@ function isEmailVerified(userSession: any): boolean {
   return address?.verified ?? false
 }
 
-function LoginCard(params: {children: React.ReactElement<any>}) {
-  return <RadarCard>
-          <Box padding={4} maxWidth={600} justifySelf={'center'} width='100%'>
-            {params.children}
-          </Box>
-        </RadarCard>
-}
 
 export default function Page() {
   const router = useRouter()
@@ -93,7 +84,7 @@ export default function Page() {
   
   const [userSession, setUserSession] = useState<any>(undefined)
   const [flow, setFlow] = useState<any>();  
-  const [content, setContent] = useState<JSX.Element>(<div></div>)
+  const [content, setContent] = useState<JSX.Element>(<AuthCard><AuthLoading label="Signing you in…" /></AuthCard>)
 
   const pathname = usePathname()
   const loginChallenge = searchParams.get('login_challenge') ?? undefined
@@ -135,7 +126,7 @@ export default function Page() {
         acceptWithCurrentAccount(loginChallenge, router)
         return
       }
-      setContent(<LoginCard><LoginWithCurrentAccountForm userSession={userSession} loginChallenge={loginChallenge} /></LoginCard>)
+      setContent(<LoginWithCurrentAccountForm userSession={userSession} loginChallenge={loginChallenge} />)
     }
   }, [flow, userSession])
   return content

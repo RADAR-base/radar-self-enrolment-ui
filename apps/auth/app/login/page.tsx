@@ -1,6 +1,5 @@
 "use server"
-import { Box, Container } from '@mui/material';
-import { RadarCard } from '@radar/shared/ui/card';
+import { AuthCard } from '@/app/_components/authCard';
 import LoginComponent from '@/app/_components/login';
 import { withBasePath } from '@radar/shared/util/links';
 import { createLoginFlow } from '@/lib/kratos';
@@ -28,15 +27,7 @@ export default async function Page({
   const redirectTo = (await searchParams).redirect_to?.toString() ?? withBasePath('/')
 
   return (
-    <main>
-      <Container maxWidth="lg" disableGutters>
-        <Box marginTop={2} marginBottom={2} maxWidth={600} justifySelf={'center'} width='100%'>
-          <RadarCard>
-            <Box padding={4}>
-              <LoginComponent redirectTo={redirectTo} flow={flow} />
-            </Box>
-          </RadarCard>
-      </Box>
-      </Container>
-    </main>
+    <AuthCard>
+      <LoginComponent redirectTo={redirectTo} flow={flow} />
+    </AuthCard>
   )}

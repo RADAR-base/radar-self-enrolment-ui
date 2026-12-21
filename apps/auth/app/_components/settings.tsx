@@ -3,7 +3,7 @@ import * as Yup from "yup"
 import { IOrySettingsFlow } from "@radar/shared/types/ory"
 import { getCsrfToken } from "@radar/shared/auth/util"
 import { withBasePath } from "@radar/shared/util/links"
-import { Box, Typography, TextField, Button } from "@mui/material"
+import { Alert, Box, Typography, Button } from "@mui/material"
 import { useFormik } from "formik"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -98,12 +98,16 @@ export default function SettingsComponent(props: SettingsProps) {
   const title = 'Set a new password'
   return (
     <form onSubmit={formik.handleSubmit}>
-      <Box display={"flex"} flexDirection={"column"} gap={4} textAlign={"left"}>
-        <Typography variant="h2">{title}</Typography>
+      <Box display={"flex"} flexDirection={"column"} gap={3} textAlign={"left"}>
+        <Box>
+          <Typography variant="h1">{title}</Typography>
+          <Typography variant="body2" color="text.secondary" mt={1}>Use at least 12 characters.</Typography>
+        </Box>
+        {errorText && <Alert severity="error">{errorText}</Alert>}
           <PasswordTextField
             id="password"
             name="password"
-            label="New Password"
+            label="New password"
             value={formik.values.password}
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
@@ -115,7 +119,7 @@ export default function SettingsComponent(props: SettingsProps) {
           <PasswordTextField
             id="password_confirm"
             name="password_confirm"
-            label="Confirm New Password"
+            label="Confirm new password"
             value={formik.values.password_confirm}
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
@@ -124,7 +128,7 @@ export default function SettingsComponent(props: SettingsProps) {
             fullWidth
             autoComplete="new-password"
             />
-        <Button color="primary" variant="contained" disabled={(!formik.isValid) || formik.isSubmitting} type={'submit'} style={{alignSelf: 'end'}}>
+        <Button color="primary" variant="contained" size="large" fullWidth disabled={(!formik.isValid) || formik.isSubmitting} type={'submit'}>
           Update password
         </Button>
       </Box>

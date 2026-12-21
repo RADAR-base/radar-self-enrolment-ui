@@ -2,7 +2,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import * as Yup from 'yup';
 
-import { Box, Button, Stack, styled, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, styled, TextField } from "@mui/material";
 import { useFormik } from "formik";
 import { useCallback, useEffect, useState } from "react";
 import { withBasePath } from "@radar/shared/util/links";
@@ -93,13 +93,10 @@ const Register: React.FC<{onRegister?: () => void}> = (props: {onRegister?: () =
       }
   });
   return (
-    <Box 
-      justifyContent={"center"}
-      p={4}>
+    <Box>
       <form onSubmit={formik.handleSubmit}>
-        <Stack spacing={4} alignItems="center">
-          <h1>Sign Up</h1>
-          {(!!errorText) ? <Typography variant="caption" color="error">{errorText}</Typography> : null}
+        <Stack spacing={3}>
+          {(!!errorText) ? <Alert severity="error">{errorText}</Alert> : null}
           <CustomTextField
             id="email"
             name="email"
@@ -125,8 +122,8 @@ const Register: React.FC<{onRegister?: () => void}> = (props: {onRegister?: () =
             fullWidth
             autoComplete="new-password"
             />
-          <Button color="primary" variant="contained" type="submit" disabled={(formik.isValid == null) ? false : (!formik.isValid)}>
-            Sign Up
+          <Button color="primary" variant="contained" size="large" fullWidth type="submit" disabled={(formik.isValid == null) ? false : (!formik.isValid)}>
+            Create account
           </Button>
         </Stack>
       </form>
