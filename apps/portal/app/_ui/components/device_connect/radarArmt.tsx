@@ -28,7 +28,7 @@ function AppStoreBadge({ url }: { url: string }) {
   return (
     <a href={url} target='_blank'>
       <Image
-        src={'/devices/apple_download_app.svg'}
+        src={withBasePath('/devices/apple_download_app.svg')}
         height={80}
         width={200}
         alt={"Download the RADAR App on the App Store"}
