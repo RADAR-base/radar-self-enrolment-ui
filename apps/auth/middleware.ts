@@ -35,6 +35,7 @@ function publicPrefixes(): string[] {
 // Pages reached through OAuth: the request comes from an app, not a study
 const OAUTH_PAGES = ["/oauth-login", "/consent"]
 
+// remember: the study (or no study) to keep for the rest of the visit
 type StudyContext = { study?: string; remember: boolean }
 
 /**
@@ -44,6 +45,8 @@ type StudyContext = { study?: string; remember: boolean }
  *     is not a study page (e.g. an OAuth login) means no study
  *  3. none on OAuth pages
  *  4. otherwise the study remembered from earlier in this visit
+ * 1–3 replace what is remembered, so a sign-in for an app after a study visit
+ * does not bring the study back on later pages such as recovery.
  * Only the id comes from the request; the branding itself is looked up server-side.
  */
 function studyContext(request: NextRequest, innerPath: string): StudyContext {
@@ -53,11 +56,10 @@ function studyContext(request: NextRequest, innerPath: string): StudyContext {
   for (const key of ["redirect_to", "return_to"]) {
     const value = params.get(key)
     if (value) {
-      const study = studyFromReturnUrl(value, request.url, basePathFromEnv())
-      return { study, remember: study !== undefined }
+      return { study: studyFromReturnUrl(value, request.url, basePathFromEnv()), remember: true }
     }
   }
-  if (OAUTH_PAGES.includes(innerPath)) return { remember: false }
+  if (OAUTH_PAGES.includes(innerPath)) return { remember: true }
   const remembered = request.cookies.get(STUDY_COOKIE)?.value
   return { study: isStudyId(remembered) ? remembered : undefined, remember: false }
 }
@@ -100,7 +102,7 @@ export async function middleware(request: NextRequest) {
       secure: request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https",
     }
     if (study.study) response.cookies.set(STUDY_COOKIE, study.study, cookie)
-    else response.cookies.delete({ name: STUDY_COOKIE, ...cookie })
+    else if (request.cookies.has(STUDY_COOKIE)) response.cookies.delete({ name: STUDY_COOKIE, ...cookie })
   }
   return response
 }
