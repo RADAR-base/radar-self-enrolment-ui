@@ -40,12 +40,14 @@ export async function POST(
   const joinResponse = await joinProject(studyId, {
     email: email ?? '',
     password: password ?? '',
+    // Only which study: the answers go to the account's admin metadata, which participants can't change
     traits: {
-      ...answers.traits,
       id: studyId,
       name: protocol.name,
       version: protocol.enrolment.version,
     },
+    consent: answers.consent,
+    additional: answers.additional,
   })
 
   if (!joinResponse.ok) {

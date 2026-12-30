@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { taskAnswers } from "@/lib/study/tasks/completion"
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { ArmtDefinitionRepository } from '@/lib/armt/repository/repository';
 import { schemaFromDefinition } from "@/lib/armt/validation/parser";
@@ -103,7 +104,7 @@ export async function PUT(
   if ('error' in ctx) return ctx.error
 
   const taskResponse = await getStudyTask(studyId, ctx.userId, taskId)
-  const previousValues = taskResponse.ok ? (await taskResponse.json())?.answers ?? {} : {}
+  const previousValues = taskResponse.ok ? taskAnswers(await taskResponse.json()) ?? {} : {}
   const newValues = await request.json()
   const merged = { ...previousValues, ...newValues }
 

@@ -5,14 +5,19 @@
  */
 import { NextResponse } from "next/server"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
-import { setStudyStatus } from "./studyRecords"
+import { setMetadataAdmin } from "./studyRecords"
+import { newStudyRecord, projectTraits } from "./enrolmentRecord"
 import { waitForSubject, type SubjectIdentity } from "./subjectSetup"
 
 export interface JoinRequest {
   email: string
   password: string
-  /** Study traits from the portal, including id, name and version of the study. */
+  /** Which study, from the portal: its id, name and version. Nothing else is kept in traits. */
   traits: { id: string, [key: string]: unknown }
+  /** Signed consent (with the wording signed), stored in metadata_admin */
+  consent?: unknown
+  /** Answers to the study's additional questions, stored in metadata_admin */
+  additional?: unknown
 }
 
 /** Cookies sent to Kratos: the browser's, plus any Kratos sets during the flow. */
@@ -69,7 +74,7 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
       csrf_token: csrfToken,
       traits: {
         email: request.email,
-        projects: [{ ...request.traits, id: studyId, userId }],
+        projects: [projectTraits(studyId, userId, request.traits)],
       },
     }),
   })
@@ -80,10 +85,16 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
   const body = await submitRes.json().catch(() => ({}))
   if (submitRes.ok && body?.identity?.id) {
     try {
-      await setStudyStatus(body.identity.id, studyId, "enrolled")
+      await setMetadataAdmin(body.identity.id, ["study", studyId], newStudyRecord(request))
     } catch (e) {
-      // Registration succeeded; a missing status is recoverable and must not fail enrolment.
-      console.error("Failed to record enrolment status:", e)
+      // Without their consent stored the participant hasn't really joined: remove the new account
+      // (and with it the session just issued) so they can simply try again.
+      console.error(`Failed to store enrolment for identity ${body.identity.id}; removing it:`, e)
+      await deleteIdentity(body.identity.id)
+      return NextResponse.json(
+        { error: { type: "server", content: { message: "We couldn't finish creating your account. Please try again." } } },
+        { status: 502 },
+      )
     }
     // Whether Management Portal has set up the participant, so they can connect the study apps
     body.accountReady = await waitForSubject(body.identity.id, {
@@ -95,6 +106,24 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
     }
   }
   return NextResponse.json(body, { status: submitRes.status })
+}
+
+/**
+ * Removes an identity that couldn't be set up. Management Portal may already have created a
+ * subject for it from the registration webhook; that subject is left unused.
+ */
+async function deleteIdentity(id: string): Promise<void> {
+  const kratosAdminUrl = process.env.KRATOS_ADMIN_URL
+  try {
+    const res = await fetch(`${kratosAdminUrl}/identities/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!res.ok && res.status !== 404) console.error(`Failed to remove identity ${id}: ${res.status}`)
+  } catch (e) {
+    console.error(`Failed to remove identity ${id}:`, e)
+  }
 }
 
 /** Reads the identity through the Kratos admin API; null when it can't. */

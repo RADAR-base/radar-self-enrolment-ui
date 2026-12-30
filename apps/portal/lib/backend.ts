@@ -8,6 +8,7 @@
  */
 import { isDelegateMode } from "./mode"
 import * as direct from "./backend.direct"
+import type { JoinBody } from "./backend.direct"
 import * as delegate from "./backend.delegate"
 
 const records = () => (isDelegateMode() ? delegate : direct)
@@ -20,7 +21,7 @@ export async function getSession(): Promise<Response> {
 
 export async function joinProject(
   projectId: string,
-  body: { email: string; password: string; traits: any },
+  body: JoinBody,
 ): Promise<Response> {
   return direct.joinProject(projectId, body)
 }

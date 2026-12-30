@@ -2,6 +2,7 @@
 import { Box, Container } from '@mui/material';
 import { DevicesPanel } from '@/_ui/portal/devicesPanel';
 import { getSession, getStudyTask } from '@/lib/backend';
+import { taskAnswers } from '@/lib/study/tasks/completion';
 
 
 export default async function Page(props: { params: Promise<{ studyId: string}> }) {
@@ -14,8 +15,7 @@ export default async function Page(props: { params: Promise<{ studyId: string}> 
 
     const taskResponse = await getStudyTask(studyId, session.userId, 'connect')
     if (!taskResponse.ok) return undefined
-    const data = await taskResponse.json()
-    return data?.answers as {[key: string]: boolean} | undefined
+    return taskAnswers(await taskResponse.json()) as {[key: string]: boolean} | undefined
   }
 
   const deviceStatuses = await fetchDeviceStatus(params.studyId)

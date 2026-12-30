@@ -4,13 +4,28 @@
  */
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib'
 import type { EnrolmentConsent } from '@/lib/study/protocol'
+import { itemText, plainText } from './text.ts'
 
-/** What the participant submitted on the consent step: item ids to answers, plus who signed and when. */
+export { plainText }
+
+/** An item as the participant saw it when they signed. */
+export interface ConsentItemRecord {
+  id: string
+  text: string
+  required: boolean
+  answer: boolean
+}
+
+/**
+ * What the participant submitted on the consent step: item ids to answers, plus who signed and
+ * when. Records from joining keep each item's wording at signing in `items`; older ones don't.
+ */
 export interface ConsentRecord {
   first_name?: string
   last_name?: string
   date?: string
   signature?: string
+  items?: ConsentItemRecord[]
   [itemId: string]: unknown
 }
 
@@ -19,7 +34,7 @@ export interface ConsentAnswer {
   answer: string
 }
 
-const SIGNER_FIELDS = new Set(['first_name', 'last_name', 'date', 'signature'])
+const SIGNER_FIELDS = new Set(['first_name', 'last_name', 'date', 'signature', 'consentedAt', 'version', 'items'])
 
 /** Stored consent comes either bare or wrapped in {consent: ...}. */
 export function consentRecord(data: unknown): ConsentRecord {
@@ -33,27 +48,30 @@ function answerText(value: unknown): string {
   return 'Not answered'
 }
 
-/** Markdown, HTML tags and line breaks reduced to plain text for the PDF. */
-export function plainText(text: string): string {
-  return text
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/(\*\*|__|\*|_|`)/g, '')
-    .replace(/^#+\s*/gm, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
+const isItemRecord = (item: unknown): item is ConsentItemRecord =>
+  item != null && typeof item === 'object' && typeof (item as ConsentItemRecord).id === 'string' &&
+  typeof (item as ConsentItemRecord).text === 'string'
 
 /**
- * The answers grouped as the participant saw them. Answers to items no longer in the study's
- * consent (it changed after they signed) are kept under `other`, labelled by their id.
+ * The answers grouped as the participant saw them. A record with the wording at signing uses
+ * it, so later changes to the study's consent don't change an old PDF. Otherwise the wording
+ * comes from the study's current consent, and answers to items no longer in it are kept under
+ * `other`, labelled by their id.
  */
 export function consentSections(consent: EnrolmentConsent | undefined, record: ConsentRecord) {
+  if (Array.isArray(record.items) && record.items.length > 0 && record.items.every(isItemRecord)) {
+    const answer = (item: ConsentItemRecord): ConsentAnswer => ({ label: item.text, answer: answerText(item.answer) })
+    return {
+      required: record.items.filter((item) => item.required).map(answer),
+      optional: record.items.filter((item) => !item.required).map(answer),
+      other: [] as ConsentAnswer[],
+    }
+  }
   const known = new Set<string>()
   const answers = (items: { id: string, label?: string, title?: string, description?: string }[] | undefined): ConsentAnswer[] =>
     (items ?? []).map((item) => {
       known.add(item.id)
-      return { label: plainText(item.label || item.title || item.description || item.id), answer: answerText(record[item.id]) }
+      return { label: itemText(item), answer: answerText(record[item.id]) }
     })
   const required = answers(consent?.requiredItems)
   const optional = answers(consent?.optionalItems)

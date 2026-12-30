@@ -3,11 +3,13 @@ import { ArmtStatus } from "./types"
 import { ActiveTaskResponse } from "../../armt/response/response.interface"
 import StudyProtocolRepository from "../protocol/repository"
 import { getStudyTask, getStudyTasks } from "@/lib/backend"
+import { taskCompletedAt } from "./completion"
 
+/** Stored tasks by ID: full responses or { completedAt } markers (see ./completion). */
 export async function getExistingTasks(studyId: string, userId: string) {
   const resp = await getStudyTasks(studyId, userId)
-  if (!resp.ok) return {} as {[key: string]: ActiveTaskResponse}
-  return await resp.json() as {[key: string]: ActiveTaskResponse}
+  if (!resp.ok) return {} as {[key: string]: ActiveTaskResponse | { completedAt: string }}
+  return await resp.json() as {[key: string]: ActiveTaskResponse | { completedAt: string }}
 }
 
 export async function getExistingTask(studyId: string, userId: string, taskId: string) {
@@ -30,7 +32,7 @@ export async function allTaskStatus(studyId: string, userId: string): Promise<{[
     status[armt.id] = {
       id: armt.id,
       due: !(armt.id in existingTasks),
-      lastCompleted: (armt.id in existingTasks) ? new Date(existingTasks[armt.id].time) : undefined
+      lastCompleted: (armt.id in existingTasks) ? taskCompletedAt(existingTasks[armt.id]) : undefined
     }
   }
   return status

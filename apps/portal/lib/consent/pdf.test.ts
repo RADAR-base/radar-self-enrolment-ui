@@ -41,6 +41,21 @@ test("answers come from the study's own items, in order", () => {
   assert.deepEqual(described.required, [{ label: 'I agree to take part.', answer: 'Yes' }])
 })
 
+test('a record with the wording at signing uses it, not the current study', () => {
+  const record = {
+    read: true,
+    contact: false,
+    items: [
+      { id: 'read', text: 'I read the old sheet', required: true, answer: true },
+      { id: 'contact', text: 'Old contact wording', required: false, answer: false },
+    ],
+  }
+  const { required, optional, other } = consentSections(consent, record)
+  assert.deepEqual(required, [{ label: 'I read the old sheet', answer: 'Yes' }])
+  assert.deepEqual(optional, [{ label: 'Old contact wording', answer: 'No' }])
+  assert.deepEqual(other, [])
+})
+
 test('builds a PDF, even with text the standard fonts cannot draw', async () => {
   const many = { ...consent, requiredItems: Array.from({ length: 40 }, (_, i) => ({ fieldType: 'yesno' as const, id: `i${i}`, label: `Item ${i} 同意 ✓ — a long label that has to wrap onto another line because it does not fit` })) }
   const bytes = await genericConsentPdf({

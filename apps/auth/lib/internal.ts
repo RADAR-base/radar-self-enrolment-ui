@@ -9,6 +9,7 @@
 import { timingSafeEqual } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { whoAmI } from "./kratos"
+import { isEnrolledIn } from "./studyAccess"
 
 export const INTERNAL_KEY_HEADER = "x-internal-api-key"
 
@@ -46,6 +47,22 @@ export async function sessionIdentity(): Promise<KratosIdentity | Response> {
     { error: { type: "authentication", content: { message: "No user session" } } },
     { status: 403 },
   )
+}
+
+/**
+ * The session owner's identity if they take part in `studyId`; otherwise an error response
+ * (no session, or 403 for a study they haven't joined).
+ */
+export async function enrolledIdentity(studyId: string): Promise<KratosIdentity | Response> {
+  const identity = await sessionIdentity()
+  if (identity instanceof Response) return identity
+  if (!isEnrolledIn(identity, studyId)) {
+    return NextResponse.json(
+      { error: { type: "not_enrolled", content: { message: "You haven't joined this study" } } },
+      { status: 403 },
+    )
+  }
+  return identity
 }
 
 /** Portal-facing session summary; same shape as platform-backend's /session. */

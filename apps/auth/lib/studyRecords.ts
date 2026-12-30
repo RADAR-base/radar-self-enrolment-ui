@@ -1,16 +1,26 @@
 /**
  * Per-study participant records (enrolment status, task responses) stored on the
  * Kratos identity's metadata_admin, in the layout origin/dev already writes:
- *   metadata_admin.study[studyId] = { status, tasks: { [taskId]: ActiveTaskResponse } }
+ *   metadata_admin.study[studyId] = { status, consent, additional, tasks: { [taskId]: ... } }
+ * where a task is the full response (direct mode) or { completedAt } (answers sent elsewhere).
  * Uses the Kratos admin API. Server-side only.
+ *
+ * Writes change only their own value with JSON Patch (./metadataPatch), so concurrent
+ * writes to different values don't overwrite each other.
  */
+import { setInMetadataAdmin } from "./metadataPatch"
 
 type StudyStatus = "enrolled" | "active" | "complete"
 
 interface StudyRecord {
   status?: StudyStatus
+  consent?: Record<string, unknown>
+  additional?: Record<string, unknown>
   tasks?: Record<string, unknown>
 }
+
+// A write is retried when another write changed a parent it had to create
+const WRITE_ATTEMPTS = 3
 
 function adminUrl(kratosId: string): string {
   const base = process.env.KRATOS_ADMIN_URL
@@ -24,27 +34,23 @@ async function readMetadataAdmin(kratosId: string): Promise<Record<string, any>>
   return (await res.json()).metadata_admin ?? {}
 }
 
-/**
- * Replaces metadata_admin as a whole: a JSON-Patch "add" at a nested path fails
- * when its parents do not exist yet (e.g. a participant's first task).
- */
-async function writeMetadataAdmin(kratosId: string, metadataAdmin: Record<string, any>): Promise<void> {
-  const res = await fetch(adminUrl(kratosId), {
-    method: "PATCH",
-    cache: "no-store",
-    headers: { accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify([{ op: "add", path: "/metadata_admin", value: metadataAdmin }]),
-  })
-  if (!res.ok) throw new Error(`Failed to update identity ${kratosId}: ${res.status} ${await res.text()}`)
-}
-
-async function updateStudy(kratosId: string, studyId: string, update: (record: StudyRecord) => StudyRecord) {
-  const metadata = await readMetadataAdmin(kratosId)
-  const studies = metadata.study ?? {}
-  await writeMetadataAdmin(kratosId, {
-    ...metadata,
-    study: { ...studies, [studyId]: update(studies[studyId] ?? {}) },
-  })
+/** Sets metadata_admin[...path] = value, leaving everything else as it is. */
+export async function setMetadataAdmin(kratosId: string, path: string[], value: unknown): Promise<void> {
+  let lastError = ""
+  for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+    const patch = setInMetadataAdmin(await readMetadataAdmin(kratosId), path, value)
+    const res = await fetch(adminUrl(kratosId), {
+      method: "PATCH",
+      cache: "no-store",
+      headers: { accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    })
+    if (res.ok) return
+    lastError = `${res.status} ${await res.text()}`
+    // A failed "test" means another write changed the record since it was read: read it again
+    if (!patch.some((op) => op.op === "test")) break
+  }
+  throw new Error(`Failed to update identity ${kratosId}: ${lastError}`)
 }
 
 export async function getStudyRecord(kratosId: string, studyId: string): Promise<StudyRecord> {
@@ -52,12 +58,9 @@ export async function getStudyRecord(kratosId: string, studyId: string): Promise
 }
 
 export async function setStudyStatus(kratosId: string, studyId: string, status: StudyStatus): Promise<void> {
-  await updateStudy(kratosId, studyId, (record) => ({ ...record, status }))
+  await setMetadataAdmin(kratosId, ["study", studyId, "status"], status)
 }
 
 export async function saveTask(kratosId: string, studyId: string, taskId: string, task: unknown): Promise<void> {
-  await updateStudy(kratosId, studyId, (record) => ({
-    ...record,
-    tasks: { ...(record.tasks ?? {}), [taskId]: task },
-  }))
+  await setMetadataAdmin(kratosId, ["study", studyId, "tasks", taskId], task)
 }

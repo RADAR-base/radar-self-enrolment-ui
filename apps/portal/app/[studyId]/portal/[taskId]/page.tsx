@@ -6,6 +6,7 @@ import { ArmtContent } from '@/_ui/components/form/pageContent';
 import { RadarCard } from '@radar/shared/ui/card';
 import { notFound } from 'next/navigation';
 import { getSession, getStudyTask } from '@/lib/backend';
+import { taskAnswers } from '@/lib/study/tasks/completion';
 
 
 async function getTask(studyId: string, taskId: string) {
@@ -29,6 +30,8 @@ export default async function Page(props: { params: Promise<{ studyId: string, t
   if (armtDef == undefined) { return notFound() }
 
   const taskResponse = await getTask(params.studyId, params.taskId)
+  // A completed task is shown read-only; its answers only when they were kept here
+  const answers = taskAnswers(taskResponse)
   return (
     <main>
       <Box sx={{ flexGrow: 1, margin: {xs: 0, sm: 2}}} 
@@ -41,7 +44,7 @@ export default async function Page(props: { params: Promise<{ studyId: string, t
             <ArmtContent 
               studyId={params.studyId} taskId={params.taskId}
               redcapDef={armtDef} disabled={taskResponse != undefined} 
-              initialResponse={taskResponse}
+              initialResponse={answers ? { ...taskResponse, answers } : undefined}
             />
           </RadarCard>
         </Container>

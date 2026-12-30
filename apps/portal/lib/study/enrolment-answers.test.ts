@@ -8,9 +8,10 @@ const NOW = new Date('2026-12-30T23:30:00Z')
 const enrolment = {
   eligibility: { items: [{ fieldType: 'yesno' as const, id: 'adult' }, { fieldType: 'yesno' as const, id: 'uk' }] },
   consent: {
-    requiredItems: [{ fieldType: 'yesno' as const, id: 'read' }],
-    optionalItems: [{ fieldType: 'yesno' as const, id: 'contact' }],
+    requiredItems: [{ fieldType: 'yesno' as const, id: 'read', label: 'I have read the **information sheet**' }],
+    optionalItems: [{ fieldType: 'yesno' as const, id: 'contact', description: 'You may contact me' }],
   },
+  version: 'v3',
 }
 const consent = { read: true, contact: false, first_name: 'Ada', last_name: 'Lovelace', signature: SIGNATURE, date: '1 Jan 1999' }
 const answers = (overrides: { eligibility?: object, consent?: object } = {}) => ({
@@ -22,11 +23,22 @@ const answers = (overrides: { eligibility?: object, consent?: object } = {}) => 
 test('accepts eligible, consenting participants, dating consent on the server', () => {
   const result = checkEnrolmentAnswers(enrolment, answers(), NOW)
   assert.ok(result.ok)
-  const stored = result.traits.consent as Record<string, unknown>
+  const stored = result.consent as Record<string, unknown>
   assert.equal(stored.date, '30 Dec 2026', "the participant's own date is replaced")
   assert.equal(stored.consentedAt, '2026-12-30T23:30:00.000Z')
   assert.equal(stored.contact, false, 'optional statements may be declined')
-  assert.deepEqual(result.traits.additional, { postcode: 'SE1' })
+  assert.equal(stored.version, 'v3')
+  assert.deepEqual(result.additional, { postcode: 'SE1' })
+  assert.equal('eligibility' in result, false, 'eligibility is not stored')
+})
+
+test('consent keeps the wording each item had when signed', () => {
+  const result = checkEnrolmentAnswers(enrolment, answers(), NOW)
+  assert.ok(result.ok)
+  assert.deepEqual(result.consent?.items, [
+    { id: 'read', text: 'I have read the information sheet', required: true, answer: true },
+    { id: 'contact', text: 'You may contact me', required: false, answer: false },
+  ])
 })
 
 test('refuses participants who are not eligible', () => {
@@ -53,7 +65,8 @@ test('"read and sign" consent still needs a name and signature', () => {
 test('studies without eligibility or consent accept anyone, and keep no consent', () => {
   const result = checkEnrolmentAnswers({}, { consent: { date: '30 Dec 2026' }, additional: {} }, NOW)
   assert.ok(result.ok)
-  assert.equal('consent' in result.traits, false)
+  assert.equal(result.consent, undefined)
+  assert.equal(result.additional, undefined, 'no additional answers, nothing to store')
   assert.ok(checkEnrolmentAnswers(undefined, undefined, NOW).ok)
 })
 

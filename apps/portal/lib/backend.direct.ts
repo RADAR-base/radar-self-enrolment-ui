@@ -12,6 +12,15 @@ import * as delegate from "./backend.delegate"
 
 const INTERNAL_KEY_HEADER = "x-internal-api-key"
 
+/** Joining a study: the account, which study (traits), and what to store from the enrolment. */
+export type JoinBody = {
+  email: string
+  password: string
+  traits: { id: string, name?: string, version?: string }
+  consent?: Record<string, unknown>
+  additional?: Record<string, unknown>
+}
+
 async function authInternal(
   method: "GET" | "POST" | "PUT",
   path: string,
@@ -75,7 +84,7 @@ export async function getProjectStatus(projectId: string) {
 
 export async function joinProject(
   projectId: string,
-  body: { email: string; password: string; traits: any },
+  body: JoinBody,
 ) {
   return authInternal("POST", studyPath(projectId, "/join"), { body, forwardSetCookie: true })
 }
