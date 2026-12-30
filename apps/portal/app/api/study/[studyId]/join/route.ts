@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
 import { getProjectStatus, joinProject } from "@/lib/backend";
+import { checkEnrolmentAnswers } from "@/lib/study/enrolment-answers";
 
 type StudyJoinRequestBody = {
   email: string,
@@ -29,13 +30,18 @@ export async function POST(
     return NextResponse.json({error: 'No such study'}, {status: 400})
   }
 
-  const { email, password, traits } = (await request.json()) as StudyJoinRequestBody
+  const { email, password, traits } = (await request.json().catch(() => ({}))) as Partial<StudyJoinRequestBody>
+
+  const answers = checkEnrolmentAnswers(protocol.enrolment, traits)
+  if (!answers.ok) {
+    return NextResponse.json({error: answers.error}, {status: 400})
+  }
 
   const joinResponse = await joinProject(studyId, {
-    email,
-    password,
+    email: email ?? '',
+    password: password ?? '',
     traits: {
-      ...traits,
+      ...answers.traits,
       id: studyId,
       name: protocol.name,
       version: protocol.enrolment.version,

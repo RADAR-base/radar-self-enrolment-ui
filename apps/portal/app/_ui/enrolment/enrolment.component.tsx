@@ -9,6 +9,7 @@ import { EnrolmentStudyInformation } from './information.component';
 import { EnrolmentEligibility } from './eligibility.component';
 import { EnrolmentConsent } from './consent.component';
 import { EnrolmentProtocol, StudyProtocol } from '@/lib/study/protocol';
+import { asksForConsent } from '@/lib/study/protocol/consent';
 import fromRedcapDefinition from '@/lib/armt/definition/fromRedcapDefinition';
 import { ArmtForm } from '../components/form/form';
 import { ArmtDefinition } from '@/lib/armt/definition/definition.types';
@@ -30,8 +31,8 @@ function generateEligibilitySchema(protocol: EnrolmentProtocol): Yup.Schema {
 
 function generateConsentSchema(protocol: EnrolmentProtocol): Yup.Schema {
   const schema: {[key: string]: Yup.Schema} = {};
-  if (protocol.consent) {
-    protocol.consent?.requiredItems.forEach(
+  if (asksForConsent(protocol)) {
+    (protocol.consent.requiredItems ?? []).forEach(
       (item) => schema[item.id] = Yup.boolean().required().isTrue(item.errorText ?? "You must agree to this item to take part in the study")
     )
     schema['signature'] = Yup.string().required()
@@ -53,7 +54,7 @@ function generateEligibilityInitialValues(protocol: EnrolmentProtocol): {[key: s
 
 function generateConsentInitialValues(protocol: EnrolmentProtocol): {[key: string]: any} {
   const values: {[key: string]: any} = {}
-  protocol.consent?.requiredItems.forEach(
+  protocol.consent?.requiredItems?.forEach(
     (item) => values[item.id] = undefined
   )
   protocol.consent?.optionalItems?.forEach(
@@ -183,10 +184,11 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
   }
 
   const eligibilitySchema = generateEligibilitySchema(protocol)
-  const consentSchema = generateConsentSchema(protocol)
+  // Without a consent step nothing about consent is asked, kept or sent
+  const hasConsent = asksForConsent(protocol)
   let schemas: {[key: string]: Yup.Schema} = {
     eligibility: eligibilitySchema,
-    consent: consentSchema,
+    ...(hasConsent ? { consent: generateConsentSchema(protocol) } : {}),
     register: registerSchema
   }
   if (additionalDefinition) {
@@ -221,7 +223,7 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
     validateOnBlur: false,
     initialValues: {
       'eligibility': generateEligibilityInitialValues(protocol),
-      'consent': generateConsentInitialValues(protocol),
+      ...(hasConsent ? { 'consent': generateConsentInitialValues(protocol) } : {}),
       'additional': protocol.additional
         ? buildAdditionalInitialValues(protocol.additional.items, searchParams, studyProtocol.studyId)
         : {},
@@ -302,16 +304,16 @@ export function EnrolmentContent({studyProtocol}: EnrolmentContentProps) {
         }
       : {}),
   
-    ...(protocol.consent && (protocol.consent?.requiredItems || protocol.consent?.optionalItems)
+    ...(hasConsent
       ? {
           consent: (
             <EnrolmentConsent
               setFieldValue={formik.setFieldValue}
-              errors={(formik.errors['consent']) ? formik.errors['consent'] : {}}
-              values={formik.values["consent"]}
+              errors={(formik.errors['consent'] as {[key: string]: any} | undefined) ?? {}}
+              values={formik.values["consent"] ?? {}}
               title={protocol.consent.title}
               description={protocol.consent.description}
-              requiredItems={protocol.consent.requiredItems}
+              requiredItems={protocol.consent.requiredItems ?? []}
               optionalItems={protocol.consent.optionalItems}
               signatureDescription={protocol.consent.signatureDescription}
             />
