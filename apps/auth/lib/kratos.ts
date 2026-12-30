@@ -61,26 +61,7 @@ export async function getLoginFlow(flowId: string) {
   return kratosGet("/self-service/login/flows", new URLSearchParams([["flow", flowId]]))
 }
 
-// Registration
-export async function createRegistrationFlow() {
-  return kratosGet("/self-service/registration/browser")
-}
-
-export async function getRegistrationFlow(flowId: string) {
-  return kratosGet("/self-service/registration/flows", new URLSearchParams([["flow", flowId]]))
-}
-
-export interface IUpdateRegistrationFlowBodyPassword {
-  csrf_token: string
-  method: string
-  password: string
-  traits: any
-  transient_payload?: any
-}
-
-export async function updateRegistrationFlow(flowId: string, data: IUpdateRegistrationFlowBodyPassword) {
-  return kratosPost("/self-service/registration", data, new URLSearchParams([["flow", flowId]]))
-}
+// Registration: only by joining a study (./join), which the registration guard checks
 
 // Recovery
 export async function createRecoveryFlow(return_to?: string) {

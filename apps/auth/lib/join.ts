@@ -7,6 +7,7 @@ import { NextResponse } from "next/server"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
 import { setMetadataAdmin } from "./studyRecords"
 import { newStudyRecord, projectTraits } from "./enrolmentRecord"
+import { signRegistration, TRANSIENT_FIELD } from "./registrationGuard"
 import { waitForSubject, type SubjectIdentity } from "./subjectSetup"
 
 export interface JoinRequest {
@@ -47,6 +48,15 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
   if (!request?.email || !request?.password) {
     return NextResponse.json({ error: "email and password are required" }, { status: 400 })
   }
+  // Signs the registration for the registration guard; without it Kratos would refuse it anyway
+  const signingSecret = process.env.TOKEN_HOOK_API_KEY
+  if (!signingSecret) {
+    console.error("TOKEN_HOOK_API_KEY is not configured; can't sign registrations for the registration guard")
+    return NextResponse.json(
+      { error: { type: "server", content: { message: "Joining isn't available right now. Please try again later." } } },
+      { status: 503 },
+    )
+  }
 
   const jar = new FlowCookies(await getCookieString())
 
@@ -75,6 +85,9 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
       traits: {
         email: request.email,
         projects: [projectTraits(studyId, userId, request.traits)],
+      },
+      transient_payload: {
+        [TRANSIENT_FIELD]: signRegistration({ studyId, userId, email: request.email }, signingSecret),
       },
     }),
   })

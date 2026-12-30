@@ -23,8 +23,6 @@ const param = (req: NextRequest, name: string) => req.nextUrl.searchParams.get(n
 const GET: Record<string, Handler> = {
   "login/browser": async (req) => kratos.createLoginFlow({ login_challenge: param(req, "login_challenge") }),
   "login/flows": withFlow((flowId) => kratos.getLoginFlow(flowId)),
-  "registration/browser": async () => kratos.createRegistrationFlow(),
-  "registration/flows": withFlow((flowId) => kratos.getRegistrationFlow(flowId)),
   "recovery/browser": async (req) => kratos.createRecoveryFlow(param(req, "return_to")),
   "recovery/flows": withFlow((flowId) => kratos.getRecoveryFlow(flowId)),
   "verification/browser": async (req) => kratos.createVerificationFlow(param(req, "return_to")),
@@ -54,15 +52,6 @@ const POST: Record<string, Handler> = {
   "login": withFlow(async (flowId, req) => {
     const { email, password, csrf_token } = await req.json()
     return kratos.submitLoginFlow(email, password, csrf_token, flowId)
-  }),
-  "registration": withFlow(async (flowId, req) => {
-    const { email, password, traits, csrf_token } = await req.json()
-    return kratos.updateRegistrationFlow(flowId, {
-      method: "password",
-      password,
-      csrf_token,
-      traits: { email, ...traits },
-    })
   }),
   "recovery": withFlow(async (flowId, req) => kratos.updateRecoveryFlow(flowId, await req.json())),
   "verification": withFlow(async (flowId, req) => kratos.completeVerificationFlow(flowId, await req.json())),
