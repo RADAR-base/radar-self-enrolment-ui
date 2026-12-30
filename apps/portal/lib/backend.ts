@@ -33,10 +33,6 @@ export async function logout(): Promise<Response> {
 
 // --- Study records -------------------------------------------------------------
 
-export async function getStudyStatus(projectId: string, userId: string): Promise<Response> {
-  return direct.getStudyStatus(projectId, userId)
-}
-
 /** All stored tasks for the participant: { [taskId]: full response | { completedAt } }. */
 export async function getStudyTasks(projectId: string, userId: string): Promise<Response> {
   return direct.getStudyTasks(projectId, userId)

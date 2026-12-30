@@ -2,7 +2,7 @@
  * What joining a study stores, and where. Traits (which participants could edit while Kratos
  * profile updates were on) only say which study the account is for. What the participant
  * agreed to and answered goes to metadata_admin, which they can't change:
- *   metadata_admin.study[studyId] = { status, consent, additional, tasks }
+ *   metadata_admin.study[studyId] = { consent, additional, tasks }
  *
  * Kept free of imports so it can be tested with plain `node --test`.
  */
@@ -17,7 +17,6 @@ export interface ProjectTraits {
 }
 
 export interface StudyRecord {
-  status: 'enrolled'
   consent?: Answers
   additional?: Answers
 }
@@ -36,9 +35,9 @@ export function projectTraits(studyId: string, userId: string, traits: unknown):
   return project
 }
 
-/** metadata_admin.study[studyId] for a new participant. */
+/** metadata_admin.study[studyId] for a new participant; empty when there is nothing to keep. */
 export function newStudyRecord(request: { consent?: unknown, additional?: unknown }): StudyRecord {
-  const record: StudyRecord = { status: 'enrolled' }
+  const record: StudyRecord = {}
   if (isAnswers(request.consent)) record.consent = request.consent
   if (isAnswers(request.additional)) record.additional = request.additional
   return record

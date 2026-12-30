@@ -1,7 +1,7 @@
 /**
- * Per-study participant records (enrolment status, task responses) stored on the
+ * Per-study participant records (consent, additional answers, tasks) stored on the
  * Kratos identity's metadata_admin, in the layout origin/dev already writes:
- *   metadata_admin.study[studyId] = { status, consent, additional, tasks: { [taskId]: ... } }
+ *   metadata_admin.study[studyId] = { consent, additional, tasks: { [taskId]: ... } }
  * where a task is the full response (direct mode) or { completedAt } (answers sent elsewhere).
  * Uses the Kratos admin API. Server-side only.
  *
@@ -10,10 +10,7 @@
  */
 import { setInMetadataAdmin } from "./metadataPatch"
 
-type StudyStatus = "enrolled" | "active" | "complete"
-
 interface StudyRecord {
-  status?: StudyStatus
   consent?: Record<string, unknown>
   additional?: Record<string, unknown>
   tasks?: Record<string, unknown>
@@ -55,10 +52,6 @@ export async function setMetadataAdmin(kratosId: string, path: string[], value: 
 
 export async function getStudyRecord(kratosId: string, studyId: string): Promise<StudyRecord> {
   return (await readMetadataAdmin(kratosId)).study?.[studyId] ?? {}
-}
-
-export async function setStudyStatus(kratosId: string, studyId: string, status: StudyStatus): Promise<void> {
-  await setMetadataAdmin(kratosId, ["study", studyId, "status"], status)
 }
 
 export async function saveTask(kratosId: string, studyId: string, taskId: string, task: unknown): Promise<void> {

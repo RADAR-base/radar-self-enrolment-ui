@@ -98,7 +98,8 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
   const body = await submitRes.json().catch(() => ({}))
   if (submitRes.ok && body?.identity?.id) {
     try {
-      await setMetadataAdmin(body.identity.id, ["study", studyId], newStudyRecord(request))
+      const record = newStudyRecord(request)
+      if (Object.keys(record).length > 0) await setMetadataAdmin(body.identity.id, ["study", studyId], record)
     } catch (e) {
       // Without their consent stored the participant hasn't really joined: remove the new account
       // (and with it the session just issued) so they can simply try again.

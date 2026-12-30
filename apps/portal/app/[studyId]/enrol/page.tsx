@@ -17,7 +17,9 @@ export default async function Page(props: { params: Promise<{ studyId: string }>
   if (sessionResponse.ok) {redirect(withBasePath(`/${params.studyId}/portal`))}
 
   const projectResult = await getProjectStatus(params.studyId)
-  if (projectResult.status === 'not_found' || (projectResult.status === 'found' && !projectResult.data.acceptingEnrolment)) {
+  const closed = projectResult.status === 'not_found' ||
+    (projectResult.status === 'found' && !projectResult.data.acceptingEnrolment)
+  if (closed || projectResult.status === 'unavailable') {
     return (
       <main>
         <Box sx={{ flexGrow: 1, margin: {xs: 0, sm: 2}}}
@@ -27,8 +29,14 @@ export default async function Page(props: { params: Promise<{ studyId: string }>
           <Container maxWidth="lg" disableGutters>
             <RadarCard>
               <Box sx={{ p: 4, textAlign: 'center' }}>
-                <Typography variant="h4" gutterBottom>Enrolment Closed</Typography>
-                <Typography variant="body1">This study is not currently accepting new participants.</Typography>
+                <Typography variant="h4" gutterBottom>
+                  {closed ? 'Enrolment Closed' : 'Enrolment is temporarily unavailable'}
+                </Typography>
+                <Typography variant="body1">
+                  {closed
+                    ? 'This study is not currently accepting new participants.'
+                    : "We can't check whether this study is open right now. Please try again in a few minutes."}
+                </Typography>
               </Box>
             </RadarCard>
           </Container>

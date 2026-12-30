@@ -70,12 +70,18 @@ export async function GET(request: NextRequest) {
   if (!sessionResponse.ok) {
     return new NextResponse('No user session', { status: 403 })
   }
-  const study = (await sessionResponse.json())?.projects?.[0]
-  if (!study?.id || !study?.userId) {
+  const session = await sessionResponse.json()
+  const study = session?.projects?.[0]
+  if (!study?.id) {
     return new NextResponse('User is not enrolled in a study', { status: 403 })
+  }
+  // Devices are registered for the participant's Management Portal login, the subject of their tokens
+  const mpLogin: unknown = session?.mpLogin
+  if (typeof mpLogin !== 'string' || mpLogin === '') {
+    return new NextResponse('Your account is still being set up. Try again in a few minutes.', { status: 403 })
   }
 
   return isDelegateMode()
-    ? authLinkDelegate(token.value, study.userId, study.id, sourceType)
-    : authLinkDirect(token.value, study.userId, study.id, sourceType, safeReturnPath(request, study.id, sourceType))
+    ? authLinkDelegate(token.value, mpLogin, study.id, sourceType)
+    : authLinkDirect(token.value, mpLogin, study.id, sourceType, safeReturnPath(request, study.id, sourceType))
 }

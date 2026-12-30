@@ -1,18 +1,15 @@
 "use server"
 import { getProjectStatus as backendGetProjectStatus } from "@/lib/backend"
+import { projectStatusResult, type ProjectStatusResult } from "./projectStatusResult"
 
-export interface ProjectStatus {
-  projectName: string
-  acceptingEnrolment: boolean
-  tags: string[]
-}
-
-export type ProjectStatusResult =
-  | { status: 'found', data: ProjectStatus }
-  | { status: 'not_found' }
-
+/** Whether the study exists and accepts enrolment; 'unavailable' when that can't be found out. */
 export async function getProjectStatus(projectId: string): Promise<ProjectStatusResult> {
-  const resp = await backendGetProjectStatus(projectId)
-  if (!resp.ok) return { status: 'not_found' }
-  return { status: 'found', data: await resp.json() as ProjectStatus }
+  const response = await backendGetProjectStatus(projectId).catch((e) => {
+    console.error(`Could not get the status of project ${projectId}:`, e)
+    return null
+  })
+  if (response && !response.ok && response.status !== 404) {
+    console.error(`Project status for ${projectId} failed: ${response.status}`)
+  }
+  return projectStatusResult(response)
 }

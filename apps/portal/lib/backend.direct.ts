@@ -57,10 +57,6 @@ export async function getSession() {
   return authInternal("GET", "/session")
 }
 
-export async function getStudyStatus(projectId: string, _userId: string) {
-  return authInternal("GET", studyPath(projectId, "/status"))
-}
-
 /** All task responses: { [taskId]: ActiveTaskResponse }. */
 export async function getStudyTasks(projectId: string, _userId: string) {
   return authInternal("GET", studyPath(projectId, "/tasks"))

@@ -15,6 +15,7 @@ export async function generateStaticParams() {
 export default async function Page(props: { params: Promise<{ studyId: string }> }) {
   const params = await props.params;
 
+  // Only a study the backend says doesn't exist is "not found"; during an outage the page still shows
   const projectResult = await getProjectStatus(params.studyId)
   if (projectResult.status === 'not_found') {
     notFound()

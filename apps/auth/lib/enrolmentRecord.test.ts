@@ -11,7 +11,7 @@ test('traits only say which study, even if more is sent', () => {
 
 test('consent and additional answers go to the study record', () => {
   assert.deepEqual(newStudyRecord({ consent: { read: true }, additional: { postcode: 'SE1' } }), {
-    status: 'enrolled', consent: { read: true }, additional: { postcode: 'SE1' },
+    consent: { read: true }, additional: { postcode: 'SE1' },
   })
-  assert.deepEqual(newStudyRecord({ consent: 'yes', additional: [] }), { status: 'enrolled' })
+  assert.deepEqual(newStudyRecord({ consent: 'yes', additional: [] }), {})
 })

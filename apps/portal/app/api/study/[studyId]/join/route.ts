@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import StudyProtocolRepository from '@/lib/study/protocol/repository';
-import { getProjectStatus, joinProject } from "@/lib/backend";
+import { joinProject } from "@/lib/backend";
+import { getProjectStatus } from "@/lib/study/projectStatus";
 import { checkEnrolmentAnswers } from "@/lib/study/enrolment-answers";
 
 type StudyJoinRequestBody = {
@@ -15,12 +16,14 @@ export async function POST(
 ) {
   const { studyId } = await params
 
-  const statusResponse = await getProjectStatus(studyId)
-  if (!statusResponse.ok) {
+  const projectStatus = await getProjectStatus(studyId)
+  if (projectStatus.status === 'not_found') {
     return NextResponse.json({error: 'No such project'}, {status: 404})
   }
-  const projectStatus = await statusResponse.json()
-  if (!projectStatus.acceptingEnrolment) {
+  if (projectStatus.status === 'unavailable') {
+    return NextResponse.json({error: 'Enrolment is temporarily unavailable. Please try again in a few minutes.'}, {status: 503})
+  }
+  if (!projectStatus.data.acceptingEnrolment) {
     return NextResponse.json({error: 'Enrolment is closed for this study'}, {status: 403})
   }
 

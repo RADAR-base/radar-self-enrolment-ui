@@ -11,6 +11,8 @@ export async function getProjectStatus(projectId: string): Promise<Response> {
   return fetch(`${BACKEND_URL}/projects/${encodeURIComponent(projectId)}/status`, {
     cache: "no-store",
     headers: { accept: "application/json" },
+    // A study page waits for this: an unreachable backend shouldn't hang it
+    signal: AbortSignal.timeout(5000),
   })
 }
 
