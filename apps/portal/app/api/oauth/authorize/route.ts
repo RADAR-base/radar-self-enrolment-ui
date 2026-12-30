@@ -1,8 +1,6 @@
 import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { authorize } from "@/lib/backend"
-import { setCookies } from "@/lib/cookies"
-import { isDelegateMode } from "@/lib/mode"
 
 export async function POST(request: NextRequest) {
   const client = request.nextUrl.searchParams.get('client')
@@ -17,12 +15,6 @@ export async function POST(request: NextRequest) {
     const type = typeof body?.error?.type === 'string' ? body.error.type : undefined
     const message = typeof body?.error?.content?.message === 'string' ? body.error.content.message : undefined
     return NextResponse.json({ error: 'Authorization failed', type, message }, { status: res.status })
-  }
-
-  if (isDelegateMode()) {
-    // platform-backend sets the SEP cookie itself
-    await setCookies(res)
-    return NextResponse.json(await res.json())
   }
 
   const token = await res.json()

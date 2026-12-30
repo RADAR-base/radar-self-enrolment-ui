@@ -52,12 +52,6 @@ export async function backendDelete(path: string): Promise<Response> {
   })
 }
 
-// Session
-
-export async function getSession() {
-  return backendGet("/session")
-}
-
 export async function getStudyStatus(projectId: string, userId: string) {
   return backendGet(
     `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/status`,
@@ -99,26 +93,8 @@ export async function deleteParticipant(projectId: string, userId: string) {
   )
 }
 
-export async function joinProject(
-  projectId: string,
-  body: { email: string; password: string; traits: any },
-) {
-  return backendPost(`/projects/${encodeURIComponent(projectId)}/join`, body)
-}
-
 export async function getParticipantConsent(projectId: string, userId: string) {
   return backendGet(
     `/projects/${encodeURIComponent(projectId)}/participants/${encodeURIComponent(userId)}/consent`,
   )
-}
-
-/** Token for a first-party client (sep, armt, prmt) for the logged-in user. */
-export async function authorize(client: string, scopes: string | null) {
-  const params = new URLSearchParams({ client })
-  if (scopes) params.set("scopes", scopes)
-  return backendPost("/oauth/authorize", null, params)
-}
-
-export async function logout() {
-  return backendPost("/auth/logout", {})
 }

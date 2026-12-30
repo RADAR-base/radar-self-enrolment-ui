@@ -1,10 +1,11 @@
 /**
- * How the portal reaches accounts, tokens and study records:
+ * Accounts and tokens (session, joining, OAuth, logout) always go through the auth app's
+ * internal API (AUTH_INTERNAL_URL), which talks to Ory. BACKEND_MODE decides where study
+ * records go:
  *
- *  - `direct` (default): through the auth app's internal API (AUTH_INTERNAL_URL),
- *    which talks to Ory. No platform-backend needed. Device connections call the
- *    rest-source-auth backend directly.
- *  - `delegate`: through platform-backend (PLATFORM_BACKEND_URL).
+ *  - `direct` (default): the auth app, which keeps them in the Kratos identity. No
+ *    platform-backend needed. Device connections call the rest-source-auth backend directly.
+ *  - `delegate`: platform-backend (PLATFORM_BACKEND_URL).
  *
  * In direct mode PLATFORM_BACKEND_URL is optional: if set, it is used only for the
  * project-status check (whether a study accepts enrolment); otherwise every study
@@ -30,7 +31,7 @@ export function isDelegateMode(): boolean {
 
 const REQUIRED_ENV: Record<BackendMode, string[]> = {
   direct: ["AUTH_INTERNAL_URL", "INTERNAL_API_KEY", "RSA_BACKEND_URL", "RSA_FRONTEND_URL"],
-  delegate: ["PLATFORM_BACKEND_URL"],
+  delegate: ["AUTH_INTERNAL_URL", "INTERNAL_API_KEY", "PLATFORM_BACKEND_URL"],
 }
 
 /** Logs the mode at server start; throws on an invalid mode, warns on missing settings. */
