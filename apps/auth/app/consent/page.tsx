@@ -152,6 +152,8 @@ function ConsentForm(props: ConsentFormProps) {
 }
 
 
+const FAILED = 'Something went wrong. Please try again.'
+
 export default function Page() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -160,7 +162,7 @@ export default function Page() {
   const [consent, setConsent] = useState<any>(undefined)
   const [scopes, setScopes] = useState<string[]>([])
   const [accepted, setAccepted] = useState<boolean>(false)
-  const [failed, setFailed] = useState<boolean>(false)
+  const [failed, setFailed] = useState<string | false>(false)
 
   const consentChallenge = searchParams.get('consent_challenge') ?? ""
 
@@ -179,12 +181,15 @@ export default function Page() {
           r.json().then((d) => window.location.replace(d.redirect_to))
         } else {
           setAccepted(false)
-          setFailed(true)
+          r.json().then(
+            (d) => setFailed(d?.error?.content?.message || FAILED),
+            () => setFailed(FAILED),
+          )
         }
       }
     ).catch(() => {
       setAccepted(false)
-      setFailed(true)
+      setFailed(FAILED)
     })
   }
 
@@ -226,7 +231,7 @@ export default function Page() {
   const clientName = consent?.client?.client_name || consent?.client?.client_id || 'This app'
   return (
     <Stack spacing={2}>
-      {failed && <Alert severity="error">Something went wrong. Please try again.</Alert>}
+      {failed && <Alert severity="error">{failed}</Alert>}
       <ConsentForm
         clientName={clientName}
         accountEmail={userSession?.identity?.traits?.email}

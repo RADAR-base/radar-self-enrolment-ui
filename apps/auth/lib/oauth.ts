@@ -1,9 +1,9 @@
 /**
  * Hydra login/consent handling and first-party token issuance.
  *
- * Claims come from buildClaims (./claims), the same builder the token hook uses,
- * so tokens look the same with or without the hook. Its permission source is
- * Kratos metadata for now; Keto (./keto) replaces it behind the same function.
+ * Hydra's token hook builds every token's claims (buildClaims, ./claims); consent only
+ * stores which Kratos identity a token is for (./consentRules). Permissions come from
+ * Kratos metadata for now; Keto (./keto) replaces that behind buildClaims.
  */
 import { NextRequest, NextResponse } from "next/server"
 import { whoAmI } from "./kratos"
@@ -14,16 +14,12 @@ import {
   rejectConsentRequest,
 } from "./hydra"
 import { buildClaims, ClaimsError } from "./claims"
+import { consentSession, grantableScopes, oauthSubject as subjectOf, type OAuthIdentity } from "./consentRules"
 
 // --- Session helpers --------------------------------------------------------
 
 type OrySession = {
-  identity: {
-    id: string
-    schema_id?: string
-    traits?: { email?: string, projects?: { userId?: string }[] }
-    metadata_public?: any
-  }
+  identity: OAuthIdentity
 }
 
 export async function currentSession(): Promise<OrySession | null> {
@@ -36,13 +32,11 @@ export async function currentSession(): Promise<OrySession | null> {
   }
 }
 
-/** Participants are identified by their study user ID, everyone else by their Kratos ID. */
-function oauthSubject(session: OrySession): string | undefined {
-  if (session.identity?.schema_id === "subject") {
-    return session.identity.traits?.projects?.[0]?.userId
-  }
-  return session.identity?.id
-}
+const oauthSubject = (session: OrySession) => subjectOf(session.identity)
+
+/** The session to store with a consent; throws ClaimsError for accounts that get no token. */
+const sessionFor = (session: OrySession, scopes: string[]) =>
+  consentSession(session.identity, () => buildClaims(session.identity, { scopes }))
 
 const noSession = () => NextResponse.json(
   { error: { type: "authentication", content: { message: "No user session" } } },
@@ -79,6 +73,7 @@ export async function handleConsentGet(request: NextRequest): Promise<Response> 
   if (!consentChallenge) {
     return NextResponse.json({ error: "No consent challenge provided" }, { status: 400 })
   }
+  if (!(await currentSession())) return noSession()
   const resp = await getConsentRequest(consentChallenge)
   return NextResponse.json(await resp.json(), { status: resp.status })
 }
@@ -107,16 +102,26 @@ export async function handleConsentPost(request: NextRequest): Promise<Response>
   }
   const consent = await consentResp.json()
 
+  // Hydra logged in consent.subject; the browser's session may have changed since (another
+  // account signed in, in another tab). Never attach one account's identity to another's token.
+  if (!consent.subject || consent.subject !== oauthSubject(session)) {
+    return NextResponse.json(
+      { error: { type: "session", content: { message: "You're signed in with a different account than the one this app asked for. Go back to the app and sign in again." } } },
+      { status: 403 },
+    )
+  }
+
+  const scopes = grantableScopes(consent.requested_scope, grantScope)
   let claims
   try {
-    claims = buildClaims(session.identity, { scopes: grantScope ?? [] })
+    claims = sessionFor(session, scopes)
   } catch (e) {
     if (e instanceof ClaimsError) return claimsRefused()
     throw e
   }
 
   const resp = await acceptConsentRequest(consentChallenge, {
-    grant_scope: grantScope ?? [],
+    grant_scope: scopes,
     grant_access_token_audience: consent.requested_access_token_audience,
     session: claims,
     remember: Boolean(remember),
@@ -272,7 +277,7 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
 
   let claims
   try {
-    claims = buildClaims(session.identity, { scopes })
+    claims = sessionFor(session, scopes)
   } catch (e) {
     if (e instanceof ClaimsError) return claimsRefused()
     throw e

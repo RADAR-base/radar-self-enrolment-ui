@@ -77,7 +77,11 @@ Defined in `apps/portal/lib/github/config/github-config.ts` and `apps/portal/lib
 
 ### Token hook
 
-- `TOKEN_HOOK_API_KEY` (required in production)
+Hydra's `oauth2.token_hook` must point at the auth app's `/api/token-hook`. The hook builds
+every token's claims; consent only stores which Kratos identity a token is for. Without the
+hook, tokens carry no roles and every RADAR service refuses them.
+
+- `TOKEN_HOOK_API_KEY` (required)
   Shared secret used to authenticate Hydra's token hook webhook requests.
   Must match the API key configured in Hydra's webhook auth settings.
   If not set, the token hook endpoint rejects all requests.

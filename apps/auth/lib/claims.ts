@@ -1,8 +1,6 @@
 /**
- * Single source of the token claims contract, used by both:
- *  - Hydra consent (claims fixed at consent time; always used)
- *  - Hydra token hook (claims refreshed on every issuance; optional per deployment)
- * so a token looks the same with or without the hook.
+ * Single source of the token claims contract. The Hydra token hook builds every token's
+ * claims with it; Hydra consent runs it only to refuse accounts that would get no token.
  *
  * The expected output is pinned by fixtures in /claims-fixtures (see claims.test.ts).
  * Keep this module free of imports so it can be tested with plain `node --test`.
@@ -13,6 +11,8 @@
 
 export interface ClaimsIdentity {
   id: string
+  // Kratos account state; withdrawn or blocked participants are "inactive"
+  state?: string
   traits?: { email?: string, [key: string]: unknown }
   metadata_public?: {
     roles?: unknown
@@ -35,6 +35,10 @@ export interface SessionClaims {
 export class ClaimsError extends Error {}
 
 export function buildClaims(identity: ClaimsIdentity, grant: ClaimsGrant): SessionClaims {
+  // Refuse deactivated accounts, so refreshing a token stops working once a participant is deactivated
+  if (identity?.state !== undefined && identity.state !== 'active') {
+    throw new ClaimsError(`Identity is ${identity.state}; refusing to build claims`)
+  }
   const metadata = identity?.metadata_public
   if (!identity?.id || metadata == null) {
     // Fail closed: never issue a token without the permission claims.

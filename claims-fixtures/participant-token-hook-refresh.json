@@ -4,6 +4,7 @@
   "input": {
     "identity": {
       "id": "7f1c2a9e-0000-4000-8000-000000000001",
+      "state": "active",
       "traits": { "email": "participant@example.org" },
       "metadata_public": {
         "roles": ["radar-test:ROLE_PARTICIPANT"],

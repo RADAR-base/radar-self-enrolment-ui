@@ -4,7 +4,7 @@ The contract for the claims RADAR access and ID tokens carry. Every implementati
 that builds claims must produce exactly `expected` for each `input` (or raise the
 named `expectedError`):
 
-- `app/_lib/auth/claims.ts`: used by Hydra consent and the token hook in this app
+- `apps/auth/lib/claims.ts`: used by the token hook in this app (and by consent, to refuse accounts that would get no token)
   (`npm test`)
 - any future backend implementation (e.g. a Kotlin ory-service) should run these
   same files

@@ -1,8 +1,9 @@
 /**
- * Hydra token hook (optional per deployment; configured in Hydra as
- * `oauth2.token_hook`). Refreshes claims on every token issuance, including
- * refresh_token grants, so role changes reach existing sessions. Without the hook,
- * tokens carry the claims fixed at consent. Both paths use the same buildClaims.
+ * Hydra token hook (configured in Hydra as `oauth2.token_hook`; required). Builds the
+ * claims on every token issue, including refresh_token grants, so role changes and
+ * deactivated accounts take effect when a token is next refreshed. Consent stores no
+ * claims, so without this hook tokens carry no roles. Hydra issues no token when this
+ * returns an error.
  *
  * Internal endpoint: Hydra authenticates with TOKEN_HOOK_API_KEY.
  */
