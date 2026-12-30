@@ -1,5 +1,5 @@
 "use client"
-import { Box, Container, Typography } from "@mui/material"
+import { Box, Container, Link, Typography } from "@mui/material"
 import { RadarTaskCard, RadarTaskCardProps } from '@/_ui/components/portal/taskCard';
 import Grid from '@mui/material/Grid2';
 import { ArmtStatus } from "@/lib/study/tasks/types";
@@ -10,6 +10,7 @@ import { RadarCard } from "@radar/shared/ui/card";
 import { CircularProgressWithLabel } from "@radar/shared/ui/circularProgress";
 import { MarkdownContainer } from "../components/base/markdown";
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";
+import { asksForConsent } from "@/lib/study/protocol/consent";
 
 async function fetchTaskStatus(studyId: string) {
   let resp = await fetch(withBasePath('/api/study/' + studyId + '/tasks/status'))
@@ -71,6 +72,13 @@ export function TaskPanel(props: TaskPanel) {
                 <MarkdownContainer>
                   {protocol.studyUiConfig.portal.content}
                 </MarkdownContainer>
+                {asksForConsent(protocol.enrolment) && (
+                  <Typography variant="body2" mt={1}>
+                    <Link href={withBasePath(`/api/study/${studyId}/consent`)} target="_blank" rel="noopener">
+                      Your signed consent form (PDF)
+                    </Link>
+                  </Typography>
+                )}
               </Grid>
               <Grid size={{xs: 12, sm: 2}}  justifyItems={'flex-end'}>
                 <Box display={'flex'} gap={2} alignItems={'center'} 

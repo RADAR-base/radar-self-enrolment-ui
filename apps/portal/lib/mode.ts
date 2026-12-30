@@ -1,11 +1,12 @@
 /**
- * Accounts and tokens (session, joining, OAuth, logout) always go through the auth app's
- * internal API (AUTH_INTERNAL_URL), which talks to Ory. BACKEND_MODE decides where study
- * records go:
+ * Accounts, tokens and study records always go through the auth app's internal API
+ * (AUTH_INTERNAL_URL), which talks to Ory. BACKEND_MODE decides where the answers to
+ * completed questionnaires go:
  *
- *  - `direct` (default): the auth app, which keeps them in the Kratos identity. No
+ *  - `direct` (default): stored with the participant's study record in the auth app. No
  *    platform-backend needed. Device connections call the rest-source-auth backend directly.
- *  - `delegate`: platform-backend (PLATFORM_BACKEND_URL).
+ *  - `delegate`: platform-backend (PLATFORM_BACKEND_URL, with its /api/v2/delegate prefix),
+ *    which sends them to Kafka; the auth app only records that the task is done.
  *
  * In direct mode PLATFORM_BACKEND_URL is optional: if set, it is used only for the
  * project-status check (whether a study accepts enrolment); otherwise every study
