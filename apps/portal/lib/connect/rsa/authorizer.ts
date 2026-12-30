@@ -1,3 +1,4 @@
+import { restSourceAuthPage } from "./authLink"
 
 const RSA_BACKEND_URL = process.env.RSA_BACKEND_URL
 const RSA_FRONTEND_URL = process.env.RSA_FRONTEND_URL
@@ -77,7 +78,8 @@ export async function getRestSourceAuthLink(
       throw new Error("Failed to retrieve auth link")
     }
 
-    return `${RSA_FRONTEND_URL}/users:auth?token=${data.token}&secret=${data.secret}&redirect=true&return_to=${encodeURIComponent(redirect_uri)}`
+    if (!RSA_FRONTEND_URL) throw new Error("RSA_FRONTEND_URL is not configured")
+    return restSourceAuthPage(RSA_FRONTEND_URL, data.token, data.secret, redirect_uri)
   } catch (error) {
     console.error(error)
     return null
