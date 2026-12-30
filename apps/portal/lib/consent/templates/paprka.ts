@@ -1,18 +1,14 @@
-/* 
-
-This is a temporary solution for the PAPrKA study. A proper email service to deal with enrolment, study completion, consent forms and so on is required.
-
-*/
-
+/**
+ * PAPrKA's own consent form: their signed PDF template, filled in at fixed positions.
+ * Registered by study id in lib/consent/pdf.ts; every other study gets the generic PDF.
+ */
 import path from "path"
-import { sendMail } from "./send"
 import { promises as fs } from 'fs';
 import {
   PDFDocument,
   rgb,
   StandardFonts,
   PDFPage,
-  degrees,
   PDFFont,
 } from 'pdf-lib';
 
@@ -63,32 +59,6 @@ const PDF_COORDS: Record<string, Point | Rect> = {
   'O-Newsletter': [500, 480],
 };
 
-const enrolHtmlContent = `<p>Hello,</p>
-<p>Thank you for agreeing to take part in the PAPrKA study.</p>
-<p><strong>Please see attached your consent form and a copy of the study's Participant information Sheet. </strong></p>
-<p>If you have any questions or need assistance, you can contact us on <a href="mailto:paprka@manchester.ac.uk">paprka@manchester.ac.uk</a></p>
-<p>Thank you again for your interest in the PAPrKA study.</p>
-<p>Best regards,</p>
-<p>PAPrKA Team</p>`
-
-const finishHtmlContent = `<p>Hello,</p>
-<p>Thank you for completing the PAPrKA study!</p>
-<p>Key information recap</p>
-<p>The study is being led by The <strong>University of Manchester </strong>in partnership with <strong>King&rsquo;s College London</strong>. We will join 3 pieces of information when carrying out our research: That will include:</p>
-<ol>
-<li>Information you have provided to us.</li>
-<li><u>A one-time</u> collection of your <strong>physical activity information</strong></li>
-<li>Your <strong>knee replacement information</strong></li>
-</ol>
-<p>The research team will work on the joined information within the secure research environment of the National Joint Registry. Read more about our research on the <a href="https://sep.radar-base.net/study/paprka">PAPrKA website</a></p>
-<p><strong>What happens next?</strong></p>
-<p>No further action is required, and no additional data will be collected from you in the future.</p>
-<p>If we are not able to include your information in our research, you will be notified by email.</p>
-<p>We are grateful for your involvement in helping us gain a deeper understanding of recovery after knee replacement surgery. Your contribution is invaluable in supporting better-informed decisions for patients and doctors in the future.&nbsp;</p>
-<p>If you have any questions or need assistance, you can contact us on <a href="mailto:paprka@manchester.ac.uk">paprka@manchester.ac.uk</a></p>
-<p>Best regards,</p>
-<p>PAPrKA Team</p>`
-
 
 function adaptY(page: PDFPage, y: number): number {
   return page.getHeight() - y;
@@ -96,16 +66,6 @@ function adaptY(page: PDFPage, y: number): number {
 
 function adaptPoint(page: PDFPage, [x, y]: Point) {
   return { x, y: adaptY(page, y) };
-}
-
-function drawTick(page: PDFPage, anchor: Point) {
-  const p1 = adaptPoint(page, anchor);
-  const p2 = adaptPoint(page, [anchor[0] + 10, anchor[1] + 10]);
-  const p3 = adaptPoint(page, [anchor[0] + 30, anchor[1] - 10]);
-
-  const thickness = 2;
-  page.drawLine({ start: p1, end: p2, thickness, color: rgb(0, 0, 0) });
-  page.drawLine({ start: p2, end: p3, thickness, color: rgb(0, 0, 0) });
 }
 
 function drawBezierTick(page: PDFPage, anchor: Point, scale = 1.0, thickness = 2) {
@@ -165,11 +125,11 @@ async function drawText(
 }
 
 function getConsentItems(consent: any) {
-  const {first_name, last_name, date, signature, ...items} = consent
+  const {first_name, last_name, date, signature, consentedAt, ...items} = consent
   return items
 }
 
-export async function generateConsentPdf(consentData: any): Promise<Uint8Array> {
+export async function paprkaConsentPdf(consentData: any): Promise<Uint8Array> {
   const templateBytes = await fs.readFile(path.join(process.cwd(), PDF_TEMPLATE));
   const pdfDoc = await PDFDocument.load(templateBytes);
   const consent = consentData.consent ?? consentData;
@@ -178,7 +138,8 @@ export async function generateConsentPdf(consentData: any): Promise<Uint8Array> 
 
   // Tick every selected checkbox
   for (const [key, isChecked] of Object.entries(consentItems)) {
-    if (!isChecked) continue;
+    // Only PAPrKA's own statements have a box on the form
+    if (!isChecked || !(key in PDF_PAGE)) continue;
 
     const page = pdfDoc.getPage(PDF_PAGE[key]);
     drawBezierTick(page, PDF_COORDS[key] as Point);
@@ -214,55 +175,4 @@ export async function generateConsentPdf(consentData: any): Promise<Uint8Array> 
   const output = await pdfDoc.save(); // Uint8Array
   await pdfDoc.flush();
   return output;
-}
-
-
-const enrolEmailSent = new Set<string>();
-
-export async function paprkaEmailOnEnrol(
-  user: any,
-) {
-  const user_address = user['identity']['traits']['email']
-  if (!enrolEmailSent.has(user.identity.id)) {
-    await sendMail({
-      to: user_address,
-      fromName: 'PAPrKA Study',
-      subject: 'Your consent form for participating in the PAPrKA Study.',
-      html: enrolHtmlContent,
-      attachments: [
-        {
-          'filename': 'participant_information_sheet.pdf',
-          'path': path.join(process.cwd(), '/public/study/paprka/resources/paprka_pis.pdf')
-        },
-        {
-          'filename': 'paprka_consent_form.pdf',
-          'content': Buffer.from(await generateConsentPdf(user)),
-          'contentType': 'application/pdf'
-        }
-      ]
-    })
-  } else {
-    console.log(`Enrol email already sent for ${user.identity.id} - skipping`)
-  }
-  enrolEmailSent.add(user.identity.id)
-}
-
-const finishEmailSent = new Set<string>();
-
-export async function paprkaEmailOnFinish(
-  user: any
-) {
-  const user_address = user['identity']['traits']['email']
-  if (!finishEmailSent.has(user.identity.id)) {
-
-    await sendMail({
-      to: user_address,
-      fromName: 'PAPrKA Study',
-      subject: 'Thank you for participating in the PAPrKA Study.',
-      html: finishHtmlContent,
-    })
-  } else {
-    console.log(`Finish email already sent for ${user.identity.id} - skipping`)
-  }
-  finishEmailSent.add(user.identity.id)
 }

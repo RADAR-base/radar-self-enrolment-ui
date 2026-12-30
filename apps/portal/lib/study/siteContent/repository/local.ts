@@ -1,11 +1,10 @@
 import { WebsitePageContent } from "../index";
 import { PageRepository } from "./interface";
 import { promises as fs } from 'fs';
-import { glob } from "glob";
 import path from "path";
 
 function filePathToParams(p: string) {
-  return p.slice(0, -5).split('/')
+  return p.slice(0, -5).split(path.sep)
 }
 
 /**
@@ -21,16 +20,20 @@ function isSafeSegment(segment: string): boolean {
 
 export class LocalPageRepository implements PageRepository {
   async getAllStudyIds(): Promise<string[]> {
-    const studyPaths = await glob('public/study/*', { nodir: false })
-    return studyPaths.map(path => path.split('/').pop() as string)
+    const entries = await fs.readdir(path.join(process.cwd(), 'public/study'), { withFileTypes: true })
+    return entries.filter((e) => e.isDirectory()).map((e) => e.name)
   }
 
   async getAllPageRoutes(studyId: string): Promise<string[][]> {
     if (!isSafeSegment(studyId)) {
       return []
     }
-    const pages = await glob('**/**.json', { cwd: 'public/study/' + studyId + '/pages/' })
-    return pages.map(filePathToParams)
+    try {
+      const pages = await fs.readdir(path.join(process.cwd(), 'public/study', studyId, 'pages'), { recursive: true })
+      return pages.filter((p) => p.endsWith('.json')).map(filePathToParams)
+    } catch {
+      return []
+    }
   }
 
   async getPage(studyId: string, route: string[]): Promise<WebsitePageContent | undefined> {

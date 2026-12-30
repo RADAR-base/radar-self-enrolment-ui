@@ -96,16 +96,6 @@ Defined in `app/_lib/github/config/github-config.ts` and `app/_lib/study/config.
   - `ARMT_CLIENT_ID` (default `aRMT`)
   - `NEXT_PUBLIC_ARMT_REDIRECT_URI`
 
-### Email (optional)
-
-Used by email helpers (e.g. `app/_lib/email/send.ts`):
-
-- `SMTP_HOST`
-- `SMTP_USER`
-- `SMTP_PASS`
-- `SMTP_PORT` (default `587`)
-- `SMTP_FROM` (sender address)
-
 ## Getting Started (local development)
 
 1. **Install dependencies**

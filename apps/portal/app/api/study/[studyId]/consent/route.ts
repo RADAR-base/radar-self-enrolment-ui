@@ -1,5 +1,7 @@
 import { getSession, getParticipantConsent } from "@/lib/backend"
-import { generateConsentPdf } from "@/lib/email/paprka"
+import { consentPdf } from "@/lib/consent"
+import StudyProtocolRepository from "@/lib/study/protocol/repository"
+import { asksForConsent } from "@/lib/study/protocol/consent"
 import { NextRequest, NextResponse } from "next/server"
 import { headers } from 'next/headers'
 
@@ -30,6 +32,16 @@ export async function GET(
   }
   const session = await sessionResponse.json()
 
+  // Participants of a study without a consent step may still have a stray record (only the
+  // enrolment date, from before the wizard stopped sending it), which isn't a consent.
+  const protocol = await new StudyProtocolRepository().getStudyProtocol(studyId)
+  if (!asksForConsent(protocol?.enrolment)) {
+    return NextResponse.json(
+      {error: {type: 'not_found', content: {message: "This study doesn't ask for consent"}}},
+      {status: 404},
+    )
+  }
+
   const consentResponse = await getParticipantConsent(studyId, session.userId)
   if (!consentResponse.ok) {
     return NextResponse.json(
@@ -47,6 +59,19 @@ export async function GET(
     }
   }
 
-  const blob = await generateConsentPdf(consentData)
-  return new NextResponse(blob, { headers: { 'Content-Type': 'application/pdf' } })
+  try {
+    const pdf = await consentPdf(studyId, protocol, consentData)
+    return new NextResponse(Buffer.from(pdf), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'inline; filename="consent.pdf"',
+      },
+    })
+  } catch (e) {
+    console.error(`Could not build the consent PDF for study ${studyId}:`, e)
+    return NextResponse.json(
+      {error: {type: 'server', content: {message: 'Could not create the consent PDF'}}},
+      {status: 500},
+    )
+  }
 }
