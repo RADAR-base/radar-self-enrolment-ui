@@ -1,5 +1,5 @@
 export const GITHUB_CONFIG = {
-  ORGANIZATION_NAME: "RADAR-base",
+  ORGANIZATION_NAME: process.env.GITHUB_ORG || "RADAR-base",
   REPOSITORY_NAME:
     process.env.GITHUB_REPO_NAME || "radar-self-enrolment-definitions",
   DEFINITIONS_BRANCH: process.env.GITHUB_REPO_BRANCH_NAME || "main",

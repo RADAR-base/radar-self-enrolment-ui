@@ -53,8 +53,10 @@ NEXT_PUBLIC_HYDRA_PUBLIC_URL=http://localhost:4444
 
 ### Study definitions & Management Portal
 
-Defined in `app/_lib/github/config/github-config.ts` and `app/_lib/study/config.ts`:
+Defined in `apps/portal/lib/github/config/github-config.ts` and `apps/portal/lib/study/config.ts`:
 
+- `GITHUB_ORG` (optional, default `RADAR-base`)  
+  GitHub organisation that owns the definitions repository. `/api/github` only serves files from this repository.
 - `GITHUB_REPO_NAME` (optional, default `radar-self-enrolment-definitions`)  
   GitHub repository name holding the definitions.
 - `GITHUB_REPO_BRANCH_NAME` (optional, default `main`)  
