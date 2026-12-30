@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server"
 import { getCookieString, setCookiesFromResponse } from "./cookies"
 import { setStudyStatus } from "./studyRecords"
+import { waitForSubject, type SubjectIdentity } from "./subjectSetup"
 
 export interface JoinRequest {
   email: string
@@ -84,7 +85,29 @@ export async function joinStudy(studyId: string, request: JoinRequest): Promise<
       // Registration succeeded; a missing status is recoverable and must not fail enrolment.
       console.error("Failed to record enrolment status:", e)
     }
+    // Whether Management Portal has set up the participant, so they can connect the study apps
+    body.accountReady = await waitForSubject(body.identity.id, {
+      getIdentity,
+      sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    })
+    if (!body.accountReady) {
+      console.error(`Management Portal has not set up identity ${body.identity.id} after joining study ${studyId}`)
+    }
   }
   return NextResponse.json(body, { status: submitRes.status })
 }
 
+/** Reads the identity through the Kratos admin API; null when it can't. */
+async function getIdentity(id: string): Promise<SubjectIdentity | null> {
+  const kratosAdminUrl = process.env.KRATOS_ADMIN_URL
+  if (!kratosAdminUrl) return null
+  try {
+    const res = await fetch(`${kratosAdminUrl}/identities/${encodeURIComponent(id)}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    })
+    return res.ok ? await res.json() : null
+  } catch {
+    return null
+  }
+}

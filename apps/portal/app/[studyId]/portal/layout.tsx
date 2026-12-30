@@ -24,18 +24,17 @@ function isEnrolledInStudy(session: any, studyId: string): boolean {
   return projects.some((project: any) => project.id === studyId)
 }
 
-function token_matches_session(token: string, session: any, studyId: string): boolean {
+/** The SEP token is this participant's: its subject is their Management Portal login. */
+function token_matches_session(token: string, session: any): boolean {
   const env = process.env.NODE_ENV
   if (env == 'development') {
     return true
   }
 
   try {
-    const jwtToken = jwtDecode(token)
-    const tokenUserId = jwtToken.sub
-    const projects = session.projects ?? []
-    const sessionUserId = projects.find((project: any) => project.id === studyId)?.userId
-    return ((sessionUserId != undefined) && (tokenUserId != undefined) && (sessionUserId == tokenUserId))
+    const tokenSubject = jwtDecode(token).sub
+    const mpLogin = session.mpLogin
+    return (typeof mpLogin === 'string') && (mpLogin !== '') && (tokenSubject === mpLogin)
   } catch (err) {
     if (err instanceof InvalidTokenError) {
       console.warn('An invalid JWT token was used')
@@ -67,6 +66,6 @@ export default async function StudyLayout(props: { params: Promise<{ studyId: st
 
   const cookieStore = await cookies()
   const accessToken = (cookieStore.get('sep_access_token'))
-  const hasAccess = ((accessToken != undefined) && (token_matches_session(accessToken.value, session, params.studyId)))
+  const hasAccess = ((accessToken != undefined) && (token_matches_session(accessToken.value, session)))
   return <React.Fragment>{hasAccess ? <React.Fragment>{children}</React.Fragment> : <GetOauthToken />}</React.Fragment>
 }

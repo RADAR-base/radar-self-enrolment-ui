@@ -43,6 +43,17 @@ const noSession = () => NextResponse.json(
   { status: 403 },
 )
 
+/**
+ * No session at all, or a participant Management Portal hasn't set up yet (no login in
+ * metadata_public), so there is no subject to issue tokens for.
+ */
+const noSubject = (session: OrySession | null) => session?.identity?.schema_id === "subject"
+  ? NextResponse.json(
+    { error: { type: "account_not_ready", content: { message: "Your account is still being set up. Try again in a few minutes, or contact the study team if this keeps happening." } } },
+    { status: 403 },
+  )
+  : noSession()
+
 const claimsRefused = () => NextResponse.json(
   { error: { type: "session", content: { message: "User session could not be converted into token, may not have required role" } } },
   { status: 403 },
@@ -57,7 +68,7 @@ export async function handleLoginAccept(request: NextRequest): Promise<Response>
   }
   const session = await currentSession()
   const subject = session && oauthSubject(session)
-  if (!subject) return noSession()
+  if (!subject) return noSubject(session)
 
   let remember = false
   try {
@@ -273,7 +284,7 @@ export async function authorizeForCurrentUser(key: ClientKey, requestedScopes: s
 
   const session = await currentSession()
   const subject = session && oauthSubject(session)
-  if (!session || !subject) return noSession()
+  if (!session || !subject) return noSubject(session)
 
   let claims
   try {

@@ -54,6 +54,9 @@ export function sessionSummary(identity: KratosIdentity) {
   return {
     kratosId: identity.id,
     userId: projects[0]?.userId ?? identity.id,
+    // Management Portal login: the subject of this participant's tokens; unset until
+    // Management Portal has set them up
+    mpLogin: typeof identity.metadata_public?.mp_login === "string" ? identity.metadata_public.mp_login : undefined,
     email: identity.traits?.email,
     schemaId: identity.schema_id,
     verified: (identity.verifiable_addresses ?? []).some((a) => a.verified === true),
