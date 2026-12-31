@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import NextButton from "@radar/shared/ui/nextButton";
 import { DeviceConnectedBanner, GoogleHealthConnectedBanner } from "../components/device_connect/successBanner";
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";
+import { connectedDeviceId, devicesConnectedWith, isConnected } from "@/lib/study/devices";
 
 
 interface DevicePanelProps {
@@ -24,21 +25,23 @@ export function DevicesPanel(props: DevicePanelProps) {
   const deviceConnected = searchParams.get('success')
   const errorParam = searchParams.get('error')
   const [errorMsg, setErrorMsg] = useState<string | undefined>(undefined)
-  const [device, setDevice] = useState<string | undefined>(deviceConnected ?? undefined)
+  const [device, setDevice] = useState<string | undefined>(deviceConnected ? connectedDeviceId(deviceConnected) : undefined)
   const pathname = usePathname()
 
   useEffect(() => {
     if (errorParam) {
       setErrorMsg(errorParam)
       if (deviceConnected) {
-        setDevice(deviceConnected)
+        setDevice(connectedDeviceId(deviceConnected))
       }
       router.replace(pathname)
       return
     }
     if (deviceConnected) {
-      setDevice(deviceConnected)
-      markDeviceConnected(deviceConnected.toLowerCase()).then(
+      const deviceId = connectedDeviceId(deviceConnected)
+      setDevice(deviceId)
+      // e.g. logging in to the aRMT app connects Apple Health too
+      markDevicesConnected(devicesConnectedWith(deviceId, devices.map((d) => d.id))).then(
         () => {
           router.replace(pathname)
         }
@@ -46,13 +49,8 @@ export function DevicesPanel(props: DevicePanelProps) {
     }
   }, [])
 
-  async function markDeviceConnected(device_id?: string) {
-    var body;
-    if (device_id) {
-      body = {[device_id]: true}
-    } else {
-      body = {}
-    }
+  async function markDevicesConnected(deviceIds: string[]) {
+    const body = Object.fromEntries(deviceIds.map((id) => [id, true]))
     let resp = await fetch(
       withBasePath('/api/study/' + protocol.studyId + '/tasks/connect'),
       {
@@ -65,7 +63,7 @@ export function DevicesPanel(props: DevicePanelProps) {
   }
 
   async function onSubmit() {
-    markDeviceConnected('').then(
+    markDevicesConnected([]).then(
       () => {
         router.push(withBasePath('/' + protocol.studyId + '/portal'))
       }
@@ -121,16 +119,7 @@ export function DevicesPanel(props: DevicePanelProps) {
         </RadarCard>
       </Grid>
       {devices.map((d, i) => {
-        var status;
-        if (props.deviceStatuses) {
-          if (props.deviceStatuses[d.id]) {
-            status = "done" as const
-          } else {
-            status = "todo" as const
-          }
-        } else {
-          status = "todo" as const
-        }
+        const status = isConnected(d.id, props.deviceStatuses) ? "done" as const : "todo" as const
         return  <Grid size={{xs: 12, sm: 6, md: 4}} key={'task.'+i}>
                   <RadarDeviceCard deviceId={d.id} title={d.title} description={d.description} status={status}/>
                 </Grid>

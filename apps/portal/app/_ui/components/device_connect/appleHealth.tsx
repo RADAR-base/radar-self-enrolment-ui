@@ -1,5 +1,5 @@
 "use client"
-import { Box, IconButton, Button, CircularProgress, Container, Divider, List, ListItem, Stack, Typography, useMediaQuery, useTheme, Link } from "@mui/material"
+import { Alert, Box, IconButton, Button, CircularProgress, Container, Divider, List, ListItem, Stack, Typography, useMediaQuery, useTheme, Link } from "@mui/material"
 import Grid from '@mui/material/Grid2';
 import React, { useContext, useEffect, useState } from "react";
 import { withBasePath } from "@radar/shared/util/links";
@@ -8,6 +8,7 @@ import { RadarCard } from "@radar/shared/ui/card";
 import {QRCodeSVG} from 'qrcode.react'
 import Image from 'next/image'
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";
+import { offeredDeviceIds } from "@/lib/study/devices";
 import { getAuthLink } from "@/lib/connect/armt/authLink";
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 
@@ -83,6 +84,7 @@ return (<div>
 
 function HealthKitContent({armtAuthUrl, guideUrl, videoUrl}: {armtAuthUrl?: string, guideUrl?: string, videoUrl?: string}): React.ReactNode {
   const protocol = useContext(ProtocolContext);
+  const offersArmt = offeredDeviceIds(protocol).includes('radar_armt')
   const theme = useTheme()
   return (
     <React.Fragment>
@@ -94,6 +96,13 @@ function HealthKitContent({armtAuthUrl, guideUrl, videoUrl}: {armtAuthUrl?: stri
         <Typography>
           We will ask you to download an app so you can send us a copy of your wearable device data.
         </Typography>
+        <Alert severity="info" sx={{ my: 1 }}>
+          Apple Health data is sent by the RADAR active RMT app, the same app as for this study&apos;s questionnaires.
+          {offersArmt
+            ? <> If you&apos;ve already logged in to the app for this study, you don&apos;t need to do it again: open the app and complete its Apple Health task.</>
+            : <> Once you&apos;ve logged in, open the app and complete its Apple Health task.</>}
+          {' '}Apple Health is only available on an iPhone.
+        </Alert>
         <Typography variant="h3" padding={2} textAlign={'center'}>
           Before you start please read through all the steps below. 
         </Typography>

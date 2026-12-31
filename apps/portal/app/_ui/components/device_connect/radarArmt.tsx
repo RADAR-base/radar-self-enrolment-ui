@@ -1,5 +1,5 @@
 "use client"
-import { Box, IconButton, Button, CircularProgress, Container, Divider, List, ListItem, Stack, Typography, useMediaQuery, useTheme, Link } from "@mui/material"
+import { Alert, Box, IconButton, Button, CircularProgress, Container, Divider, List, ListItem, Stack, Typography, useMediaQuery, useTheme, Link } from "@mui/material"
 import Grid from '@mui/material/Grid2';
 import React, { useContext, useEffect, useState } from "react";
 import { withBasePath } from "@radar/shared/util/links";
@@ -8,6 +8,7 @@ import { RadarCard } from "@radar/shared/ui/card";
 import {QRCodeSVG} from 'qrcode.react'
 import Image from 'next/image'
 import { ProtocolContext } from "@/lib/study/protocol/provider.client";
+import { offeredDeviceIds } from "@/lib/study/devices";
 import { getAuthLink } from "@/lib/connect/armt/authLink";
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { useMobilePlatform, MobileLoginButton, CollapsibleManualLogin } from "./mobileLogin";
@@ -183,6 +184,11 @@ function ArmtContent({armtAuthUrl, guideUrl, videoUrl, appStoreUrl, playStoreUrl
         <Typography>
           The RADAR aRMT app lets you send us your wearable device and questionnaire data.
         </Typography>
+        {offeredDeviceIds(protocol).includes('apple_health') && (
+          <Alert severity="info" sx={{ my: 1 }}>
+            On an iPhone, the app also sends your Apple Health data: logging in here connects Apple Health too.
+          </Alert>
+        )}
         <Typography variant="h3" padding={2} textAlign={'center'}>
           Before you start please read through all the steps below.
         </Typography>
@@ -250,7 +256,7 @@ function SubmitButton(props: SubmitButtonProps) {
   return  <Button color="primary" variant="contained"
                   disabled={props.disabled}
                   onClick={() => {
-                    router.push(withBasePath(`/${protocol.studyId}/portal/connect?success=armt`))
+                    router.push(withBasePath(`/${protocol.studyId}/portal/connect?success=radar_armt`))
                   }}
                   >
             Mark as Complete
