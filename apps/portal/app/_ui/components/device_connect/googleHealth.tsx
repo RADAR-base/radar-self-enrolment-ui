@@ -1,8 +1,9 @@
-import { Box, Button, Container, Typography, Link } from "@mui/material"
+import { Box, Container, Typography, Link } from "@mui/material"
 import Grid from '@mui/material/Grid2';
 import React from "react";
 import { withBasePath } from "@radar/shared/util/links";
 import { RadarCard } from "@radar/shared/ui/card";
+import { ConnectDeviceButton } from "./connectDeviceButton";
 import Image from 'next/image'
 
 const GOOGLE_PRIVACY_POLICY_URL = 'https://radar-base.org/google-privacy-policy/'
@@ -13,7 +14,6 @@ interface GoogleHealthPageProps {
 }
 
 export function GoogleHealthPage({ guideUrl, videoUrl }: GoogleHealthPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=GoogleHealth')
   return (
   <Container maxWidth="lg" disableGutters>
     <RadarCard>
@@ -62,12 +62,9 @@ export function GoogleHealthPage({ guideUrl, videoUrl }: GoogleHealthPageProps) 
           <Typography variant="body1">This will redirect you away from this page to Google&apos;s website.</Typography>
         </Grid>
         <Grid size={{xs: 12, sm: 6}}>
-          <Button
-            component={Link}
-            href={linkUrl}
-            variant="contained"
-            target='_blank'
-            disabled={linkUrl == undefined}
+          <ConnectDeviceButton
+            device="GoogleHealth"
+            name="Google Health"
             startIcon={
               <Box
                 sx={{
@@ -88,7 +85,7 @@ export function GoogleHealthPage({ guideUrl, videoUrl }: GoogleHealthPageProps) 
             }
           >
             Link Google Health
-          </Button>
+          </ConnectDeviceButton>
         </Grid>
         
         <Grid size={{xs: 12, sm: 6}} textAlign={'left'}>

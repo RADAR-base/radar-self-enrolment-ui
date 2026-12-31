@@ -1,8 +1,9 @@
-import { Button, Container, Link, Typography } from "@mui/material"
+import { Container, Link, Typography } from "@mui/material"
 import Grid from '@mui/material/Grid2';
 import React from "react";
 import { withBasePath } from "@radar/shared/util/links";
 import { RadarCard } from "@radar/shared/ui/card";
+import { ConnectDeviceButton } from "./connectDeviceButton";
 import Image from 'next/image'
 
 
@@ -12,7 +13,6 @@ interface OuraPageProps {
 }
 
 export function OuraPage({ guideUrl, videoUrl }: OuraPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=Oura')
   return (
     <Container maxWidth="lg" disableGutters>
       <RadarCard>
@@ -38,7 +38,7 @@ export function OuraPage({ guideUrl, videoUrl }: OuraPageProps) {
             <Typography variant="body1">This will redirect you away from this page to Oura's website.</Typography>
           </Grid>
           <Grid size={{xs: 12, sm: 6}}>
-            <Button component={Link} href={linkUrl} variant="contained" target='_blank' disabled={linkUrl == undefined}>Link Oura</Button>
+            <ConnectDeviceButton device="Oura" name="Oura">Link Oura</ConnectDeviceButton>
           </Grid>
 
 

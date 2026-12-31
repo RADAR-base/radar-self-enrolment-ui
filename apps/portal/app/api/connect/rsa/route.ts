@@ -2,9 +2,9 @@ import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { withBasePath } from "@radar/shared/util/links"
 import { getSession } from "@/lib/backend"
-import { getRestSourceAuthLink, makeRestSourceUser } from "@/lib/connect/rsa/authorizer"
+import { getRestSourceRegistration, makeRestSourceUser } from "@/lib/connect/rsa/authorizer"
 import { isDelegateMode } from "@/lib/mode"
-import { delegateAuthLink } from "@/lib/connect/rsa/authLink"
+import { connectLinks, directLink } from "@/lib/connect/rsa/authLink"
 
 /**
  * Same-origin path the provider returns the user to after authorising. A value
@@ -16,23 +16,20 @@ function safeReturnPath(request: NextRequest, studyId: string, sourceType: strin
   return withBasePath(safe ?? `/${studyId}/portal/connect?success=${sourceType}`)
 }
 
-async function authLinkDirect(token: string, userId: string, studyId: string, sourceType: string, returnTo: string) {
+const failure = (message: string) => new NextResponse(message, { status: 500 })
+
+/** Directly with rest-sources-authorizer, using the participant's token. */
+async function registrationDirect(token: string, userId: string, studyId: string, sourceType: string) {
   const rsaUserId = await makeRestSourceUser(token, userId, studyId, sourceType)
-  if (rsaUserId == null) {
-    return new NextResponse('Could not create or get Rest Source Auth user', { status: 500 })
-  }
-  const authLink = await getRestSourceAuthLink(token, rsaUserId, returnTo)
-  if (!authLink) {
-    return new NextResponse('Could not get authorization link', { status: 500 })
-  }
-  return NextResponse.redirect(new URL(authLink))
+  if (rsaUserId == null) return failure('Could not create or get Rest Source Auth user')
+  return (await getRestSourceRegistration(token, rsaUserId)) ?? failure('Could not get authorization link')
 }
 
 /**
  * Through platform-backend, which registers the participant with rest-sources-authorizer using
  * the study's settings (data period) and passes the registration back.
  */
-async function authLinkDelegate(token: string, userId: string, studyId: string, sourceType: string, returnTo: string) {
+async function registrationDelegate(token: string, userId: string, studyId: string, sourceType: string) {
   const headers = {
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${token}`,
@@ -43,21 +40,21 @@ async function authLinkDelegate(token: string, userId: string, studyId: string, 
   // 409: registered before (e.g. reconnecting a device), which is fine
   if (!createRes.ok && createRes.status !== 409) {
     console.error('Failed to create RSA user:', await createRes.text())
-    return new NextResponse('Could not create or get Rest Source Auth user', { status: 500 })
+    return failure('Could not create or get Rest Source Auth user')
   }
   const authRes = await fetch(`${basePath}/authorize`, { method: 'POST', headers, body: '{}' })
   if (!authRes.ok) {
     console.error('Failed to get auth link:', await authRes.text())
-    return new NextResponse('Could not get authorization link', { status: 500 })
+    return failure('Could not get authorization link')
   }
-  // The authorizer's sign-in page (back to the portal afterwards), else the provider's own
-  const authUrl = delegateAuthLink(await authRes.json().catch(() => null), process.env.RSA_FRONTEND_URL, returnTo)
-  if (!authUrl) {
-    return new NextResponse('No authorization URL returned', { status: 500 })
-  }
-  return NextResponse.redirect(new URL(authUrl))
+  return (await authRes.json().catch(() => null)) ?? failure('Could not get authorization link')
 }
 
+/**
+ * Starts connecting a device (?device=<rest-sources source type>). With format=json, returns the
+ * links for the portal's connect page (see app/_ui/portal/connectStart.tsx); otherwise sends the
+ * participant on directly.
+ */
 export async function GET(request: NextRequest) {
   const sourceType = request.nextUrl.searchParams.get('device')
   if (!sourceType) {
@@ -82,7 +79,16 @@ export async function GET(request: NextRequest) {
     return new NextResponse('Your account is still being set up. Try again in a few minutes.', { status: 403 })
   }
 
-  return isDelegateMode()
-    ? authLinkDelegate(token.value, mpLogin, study.id, sourceType, safeReturnPath(request, study.id, sourceType))
-    : authLinkDirect(token.value, mpLogin, study.id, sourceType, safeReturnPath(request, study.id, sourceType))
+  const registration = isDelegateMode()
+    ? await registrationDelegate(token.value, mpLogin, study.id, sourceType)
+    : await registrationDirect(token.value, mpLogin, study.id, sourceType)
+  if (registration instanceof NextResponse) return registration
+
+  const returnTo = safeReturnPath(request, study.id, sourceType)
+  const links = connectLinks(registration, process.env.RSA_FRONTEND_URL, returnTo)
+  if (request.nextUrl.searchParams.get('format') === 'json') {
+    return NextResponse.json({ ...links, returnTo })
+  }
+  const link = directLink(links)
+  return link ? NextResponse.redirect(new URL(link)) : failure('No authorization URL returned')
 }

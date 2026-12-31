@@ -1,7 +1,4 @@
-import { restSourceAuthPage } from "./authLink"
-
 const RSA_BACKEND_URL = process.env.RSA_BACKEND_URL
-const RSA_FRONTEND_URL = process.env.RSA_FRONTEND_URL
 
 export async function makeRestSourceUser(
   accessToken: string,
@@ -48,11 +45,11 @@ export async function makeRestSourceUser(
   }
 }
 
-export async function getRestSourceAuthLink(
-  accessToken: string,
-  rsaUserId: string,
-  redirect_uri: string
-): Promise<string | null> {
+/**
+ * A one-time registration for the rest-sources user: rest-sources-authorizer's response, with
+ * its token, secret and the provider's sign-in URL (see ./authLink). Null if it can't be made.
+ */
+export async function getRestSourceRegistration(accessToken: string, rsaUserId: string): Promise<unknown | null> {
   try {
     const response = await fetch(`${RSA_BACKEND_URL}/registrations`, {
       method: "POST",
@@ -60,26 +57,12 @@ export async function getRestSourceAuthLink(
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({
-        userId: rsaUserId,
-        persistent: false,
-      }),
+      body: JSON.stringify({ userId: rsaUserId, persistent: false }),
     })
-
     if (!response.ok) {
-      console.error(`url: ${RSA_BACKEND_URL}/registrations`)
-      throw new Error(
-        `Failed to retrieve registration token: ${response.statusText}`,
-      )
+      throw new Error(`Failed to create a registration at ${RSA_BACKEND_URL}/registrations: ${response.status}`)
     }
-
-    const data = await response.json()
-    if (!data.token || !data.secret) {
-      throw new Error("Failed to retrieve auth link")
-    }
-
-    if (!RSA_FRONTEND_URL) throw new Error("RSA_FRONTEND_URL is not configured")
-    return restSourceAuthPage(RSA_FRONTEND_URL, data.token, data.secret, redirect_uri)
+    return await response.json()
   } catch (error) {
     console.error(error)
     return null

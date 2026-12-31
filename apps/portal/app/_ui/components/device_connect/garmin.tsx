@@ -1,8 +1,9 @@
-import { Button, Container, Link, Typography } from "@mui/material"
+import { Container, Link, Typography } from "@mui/material"
 import Grid from '@mui/material/Grid2';
 import React from "react";
 import { withBasePath } from "@radar/shared/util/links";
 import { RadarCard } from "@radar/shared/ui/card";
+import { ConnectDeviceButton } from "./connectDeviceButton";
 import Image from 'next/image'
 
 
@@ -12,7 +13,6 @@ interface GarminPageProps {
 }
 
 export function GarminPage({ guideUrl, videoUrl }: GarminPageProps) {
-  const linkUrl = withBasePath('/api/connect/rsa?device=Garmin')
   return (
   <Container maxWidth="lg" disableGutters>
     <RadarCard>
@@ -38,7 +38,7 @@ export function GarminPage({ guideUrl, videoUrl }: GarminPageProps) {
           <Typography variant="body1">This will redirect you away from this page to Garmin's website.</Typography>
         </Grid>
         <Grid size={{xs: 12, sm: 6}}>
-          <Button component={Link} href={linkUrl} variant="contained" target='_blank' disabled={linkUrl == undefined}>Link Garmin</Button>
+          <ConnectDeviceButton device="Garmin" name="Garmin">Link Garmin</ConnectDeviceButton>
         </Grid>
         <Grid size={{xs: 12, sm: 6}} textAlign={'left'}>
           <Typography variant="h3">Step 2: Log in</Typography>
