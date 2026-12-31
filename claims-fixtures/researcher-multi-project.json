@@ -1,0 +1,34 @@
+{
+  "description": "Researcher with roles on two projects and no sources",
+  "kind": "user",
+  "input": {
+    "identity": {
+      "id": "7f1c2a9e-0000-4000-8000-000000000002",
+      "traits": { "email": "researcher@example.org" },
+      "metadata_public": {
+        "roles": ["radar-test:ROLE_PROJECT_ADMIN", "radar-other:ROLE_PROJECT_ANALYST"],
+        "authorities": ["ROLE_PROJECT_ADMIN", "ROLE_PROJECT_ANALYST"],
+        "sources": [],
+        "mp_login": "researcher1"
+      }
+    },
+    "grant": { "scopes": ["PROJECT.READ"], "grantType": "authorization_code" }
+  },
+  "expected": {
+    "access_token": {
+      "roles": ["radar-test:ROLE_PROJECT_ADMIN", "radar-other:ROLE_PROJECT_ANALYST"],
+      "authorities": ["ROLE_PROJECT_ADMIN", "ROLE_PROJECT_ANALYST"],
+      "sources": [],
+      "user_name": "researcher1",
+      "scope": ["PROJECT.READ"],
+      "kratos_id": "7f1c2a9e-0000-4000-8000-000000000002",
+      "grant_type": "authorization_code"
+    },
+    "id_token": {
+      "email": "researcher@example.org",
+      "roles": ["radar-test:ROLE_PROJECT_ADMIN", "radar-other:ROLE_PROJECT_ANALYST"],
+      "authorities": ["ROLE_PROJECT_ADMIN", "ROLE_PROJECT_ANALYST"],
+      "user_name": "researcher1"
+    }
+  }
+}

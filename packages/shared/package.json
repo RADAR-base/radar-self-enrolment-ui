@@ -1,0 +1,32 @@
+{
+  "name": "@radar/shared",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./ui/*": "./ui/*.tsx",
+    "./auth/*": "./auth/*.tsx",
+    "./theme/*": "./theme/*.ts",
+    "./types/*": "./types/*.ts"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.13.1",
+    "@emotion/react": "^11.13.3",
+    "@emotion/styled": "^11.13.0",
+    "@fontsource/roboto": "^5.1.1",
+    "@mui/icons-material": "^6.0.2",
+    "@mui/material": "^6.0.2",
+    "@mui/material-nextjs": "^6.0.2",
+    "@mui/x-date-pickers": "^7.19.0",
+    "dayjs": "^1.11.13",
+    "formik": "^2.4.6",
+    "mui-markdown": "^1.2.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "yup": "^1.4.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0",
+    "typescript": "^5"
+  }
+}

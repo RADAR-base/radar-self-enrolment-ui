@@ -1,0 +1,19 @@
+{
+  "description": "A deactivated (e.g. withdrawn) participant gets no token, even with permission metadata",
+  "kind": "user",
+  "input": {
+    "identity": {
+      "id": "7f1c2a9e-0000-4000-8000-000000000003",
+      "state": "inactive",
+      "traits": { "email": "withdrawn@example.org" },
+      "metadata_public": {
+        "roles": ["radar-test:ROLE_PARTICIPANT"],
+        "authorities": ["ROLE_PARTICIPANT"],
+        "sources": [],
+        "mp_login": "e5f6a7b8"
+      }
+    },
+    "grant": { "scopes": ["SUBJECT.READ"], "grantType": "refresh_token" }
+  },
+  "expectedError": "ClaimsError"
+}

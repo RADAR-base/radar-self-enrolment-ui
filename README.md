@@ -53,8 +53,10 @@ NEXT_PUBLIC_HYDRA_PUBLIC_URL=http://localhost:4444
 
 ### Study definitions & Management Portal
 
-Defined in `app/_lib/github/config/github-config.ts` and `app/_lib/study/config.ts`:
+Defined in `apps/portal/lib/github/config/github-config.ts` and `apps/portal/lib/study/config.ts`:
 
+- `GITHUB_ORG` (optional, default `RADAR-base`)  
+  GitHub organisation that owns the definitions repository. `/api/github` only serves files from this repository.
 - `GITHUB_REPO_NAME` (optional, default `radar-self-enrolment-definitions`)  
   GitHub repository name holding the definitions.
 - `GITHUB_REPO_BRANCH_NAME` (optional, default `main`)  
@@ -75,7 +77,11 @@ Defined in `app/_lib/github/config/github-config.ts` and `app/_lib/study/config.
 
 ### Token hook
 
-- `TOKEN_HOOK_API_KEY` (required in production)
+Hydra's `oauth2.token_hook` must point at the auth app's `/api/token-hook`. The hook builds
+every token's claims; consent only stores which Kratos identity a token is for. Without the
+hook, tokens carry no roles and every RADAR service refuses them.
+
+- `TOKEN_HOOK_API_KEY` (required)
   Shared secret used to authenticate Hydra's token hook webhook requests.
   Must match the API key configured in Hydra's webhook auth settings.
   If not set, the token hook endpoint rejects all requests.
@@ -95,16 +101,6 @@ Defined in `app/_lib/github/config/github-config.ts` and `app/_lib/study/config.
 - aRMT (RADAR active RMT / Apple Health, etc.):
   - `ARMT_CLIENT_ID` (default `aRMT`)
   - `NEXT_PUBLIC_ARMT_REDIRECT_URI`
-
-### Email (optional)
-
-Used by email helpers (e.g. `app/_lib/email/send.ts`):
-
-- `SMTP_HOST`
-- `SMTP_USER`
-- `SMTP_PASS`
-- `SMTP_PORT` (default `587`)
-- `SMTP_FROM` (sender address)
 
 ## Getting Started (local development)
 
